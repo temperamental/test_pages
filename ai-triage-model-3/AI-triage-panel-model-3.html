@@ -1,0 +1,1856 @@
+<!DOCTYPE html>
+<!--
+  ThirdEye AI triage panel, model 3 (prototype)
+  Snapshot: 24 Nov 2026. Fictional data only.
+  Open this file in Chrome, Edge, Safari or Firefox. No install or internet connection needed.
+-->
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI triage panel model 3</title>
+<style>
+:root{
+  --accent:#D7FF59; --spark:#D7FF59; --accent-fill:#EDFFB4; --accent-line:#A6D61A; --accent-text:#557300; --cta:#D7FF59; --cta-hover:#C6F032; --black:#000000; --white:#FFFFFF;
+  --bg:#FFFFFF; --surface:#F9F9F6; --line:#D9D9CC; --emph:#8C8C80; --subtle:#666666; --text:#000000;
+  --ph:#EDEDE5; --ph-hover:#DEDED3;
+  --btn-bg:#000000; --btn-fg:#FFFFFF; --toast-bg:#000000; --toast-fg:#FFFFFF;
+  --notes:#F3EEE3; --rec:#EDFFB4; --up:#C62828; --down:#2E7D32; --seg-fp:#D9D9CC; --pop-shadow:rgba(0,0,0,.14); --err:#B42318; --err-bg:#FCEBEA;
+  --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E");
+  --chev-sub:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23666666' stroke-width='1.6'/%3E%3C/svg%3E");
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#000000; --surface:#151513; --line:#34342E; --emph:#8C8C80; --subtle:#A8A89C; --text:#FFFFFF;
+    --ph:#1F1F1C; --ph-hover:#2C2C27;
+    --btn-bg:#D7FF59; --btn-fg:#000000; --spark:#557300; --toast-bg:#D7FF59; --toast-fg:#000000;
+    --notes:#1B1A16; --rec:#222A0C; --accent-fill:#222A0C; --accent-line:#D7FF59; --accent-text:#D7FF59; --up:#FF7A70; --down:#74D488; --seg-fp:#55554D; --pop-shadow:rgba(0,0,0,.6); --err:#FF8A80; --err-bg:#2E1513;
+    --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E");
+  --chev-sub:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23A8A89C' stroke-width='1.6'/%3E%3C/svg%3E");
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#000000; --surface:#151513; --line:#34342E; --emph:#8C8C80; --subtle:#A8A89C; --text:#FFFFFF;
+  --ph:#1F1F1C; --ph-hover:#2C2C27;
+  --btn-bg:#D7FF59; --btn-fg:#000000; --spark:#557300; --toast-bg:#D7FF59; --toast-fg:#000000;
+  --notes:#1B1A16; --rec:#222A0C; --accent-fill:#222A0C; --accent-line:#D7FF59; --accent-text:#D7FF59; --up:#FF7A70; --down:#74D488; --seg-fp:#55554D; --pop-shadow:rgba(0,0,0,.6); --err:#FF8A80; --err-bg:#2E1513;
+  --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E");
+  --chev-sub:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23A8A89C' stroke-width='1.6'/%3E%3C/svg%3E");
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--bg);color:var(--text);
+  font-family:Arial,"Helvetica Neue",Helvetica,sans-serif;font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+svg{flex:0 0 auto}
+.icon-btn svg,.restore svg,.titlebar svg,.nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+
+/* ---------- App frame ---------- */
+.app{display:grid;grid-template-columns:var(--nav-w,64px) minmax(0,1fr);height:100%;
+  transition:grid-template-columns .28s cubic-bezier(.2,.8,.2,1)}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.topbar{flex:0 0 64px;display:flex;align-items:center;gap:26px;padding:0 40px 0 16px;border-bottom:1px solid var(--line)}
+.ph-bar{width:56px;height:12px;border-radius:2px;background:var(--ph)}
+.help-btn{margin-left:auto}
+.topbar .menu-btn{display:none}
+.titlebar{flex:0 0 63px;display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid var(--line)}
+.titlebar h1{margin:0;font-size:17px;font-weight:700}
+
+.icon-btn{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;
+  border:0;border-radius:6px;background:transparent;color:var(--text);cursor:pointer;padding:0}
+.icon-btn:hover{background:var(--surface)}
+.icon-btn:disabled{opacity:.3;cursor:default;background:transparent}
+
+/* ---------- Navigation (placeholder) ---------- */
+.nav{position:relative;overflow:hidden;height:100%;background:var(--surface);border-right:1px solid var(--line)}
+.nav-head{height:64px;display:flex;align-items:center;justify-content:center;font-size:21px;color:var(--subtle);white-space:nowrap}
+.nav .logo-full{display:none}
+.nav.is-expanded .nav-head{justify-content:flex-start;padding-left:18px}
+.nav.is-expanded .logo-full{display:inline}
+.nav.is-expanded .logo-rail{display:none}
+.nav-toggle{position:absolute;top:76px;left:16px}
+.nav.is-expanded .nav-toggle{top:16px;left:auto;right:14px}
+.nav.is-expanded .nav-toggle:hover{background:var(--line)}
+.nav-items{list-style:none;margin:0;padding:60px 0 0;display:grid;gap:8px}
+.nav.is-expanded .nav-items{padding-top:20px}
+.nav-items li{display:flex;align-items:center;gap:12px;height:32px;padding:0 22px;width:200px}
+.nav-ico{width:20px;height:20px;border-radius:4px;background:var(--ph-hover);flex:0 0 auto}
+.nav-items li.on .nav-ico{background:var(--text)}
+.nav-bar{height:10px;width:120px;border-radius:2px;background:var(--ph-hover);display:none}
+.nav.is-expanded .nav-bar{display:block}
+.nav-dot{display:none;position:absolute;top:78px;left:44px;width:9px;height:9px;border-radius:50%;background:var(--accent);border:1px solid var(--black)}
+.nav.is-auto .nav-dot{display:block}
+
+/* ---------- Workspace grid ---------- */
+.workspace{flex:1;min-height:0;position:relative;overflow:hidden;display:grid;
+  grid-template-columns:100% 0 0 0 0;grid-template-rows:minmax(0,1fr) 0px;
+  transition:grid-template-columns .28s cubic-bezier(.2,.8,.2,1),grid-template-rows .28s cubic-bezier(.2,.8,.2,1)}
+#p-queue{grid-column:1;grid-row:1 / 3}
+#d1{grid-column:2;grid-row:1 / 3}
+#p-detail{grid-column:3;grid-row:1}
+#d2{grid-column:4;grid-row:1 / 3}
+#p-evidence{grid-column:5;grid-row:1 / 3}
+.footer{grid-column:3;grid-row:2}
+.workspace.span-footer #d2,.workspace.span-footer #p-evidence{grid-row:1}
+.workspace.span-footer .footer{grid-column:3 / 6}
+.workspace.wide-footer #p-queue,.workspace.wide-footer #d1,.workspace.wide-footer #d2,.workspace.wide-footer #p-evidence{grid-row:1}
+.workspace.wide-footer .footer{grid-column:1 / 6}
+
+.app.is-dragging,.app.is-dragging .workspace{transition:none}
+.app.is-dragging{cursor:col-resize;user-select:none}
+.no-anim,.no-anim *{transition:none!important}
+
+/* ---------- Panels ---------- */
+.panel{position:relative;overflow:hidden;min-width:0;background:var(--bg)}
+.panel-inner{display:flex;flex-direction:column;height:100%}
+#p-queue .panel-inner{min-width:320px}
+#p-detail .panel-inner,#p-evidence .panel-inner{min-width:360px}
+.panel-head{flex:0 0 44px;display:flex;align-items:center;gap:2px;padding:0 8px 0 24px;border-bottom:1px solid var(--line)}
+.panel-title{flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctl{display:flex;gap:2px}
+.ctl[hidden]{display:none}
+.back{display:none;margin-left:-14px;margin-right:4px}
+.panel-body{flex:1;min-height:0;overflow:auto;padding:24px;position:relative}
+
+.panel.is-tucked .panel-inner{display:none}
+.restores{display:flex;align-items:center;gap:4px;margin-right:6px}
+.restores:empty{display:none}
+.restore{height:28px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;border:0;border-radius:6px;
+  background:var(--ph);color:var(--subtle);font-size:13px;white-space:nowrap;cursor:pointer}
+.restore:hover{background:var(--ph-hover);color:var(--text)}
+.restore .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);border:1px solid var(--black)}
+
+/* Collapsed panel: narrow column with a vertical label */
+.rail-strip{display:none;position:absolute;inset:0;width:100%;border:0;padding:14px 0;background:var(--surface);color:var(--subtle);
+  flex-direction:column;align-items:center;gap:12px;cursor:pointer;box-shadow:inset 1px 0 0 var(--line),inset -1px 0 0 var(--line)}
+.panel.is-tucked .rail-strip{display:flex}
+.rail-strip:hover{background:var(--ph);color:var(--text)}
+.rail-strip:focus-visible{outline-offset:-3px}
+.rail-strip svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.rail-label{writing-mode:vertical-rl;transform:rotate(180deg);font-size:13px;font-weight:700;white-space:nowrap;letter-spacing:.01em}
+.rail-strip .dot{display:none;width:8px;height:8px;border-radius:50%;background:var(--accent);border:1px solid var(--black)}
+.panel.is-auto .rail-strip .dot{display:block}
+.app.is-mobile .rail-strip{display:none!important}
+.panel.is-preview::before{content:"";position:absolute;inset:0;z-index:5;background:color-mix(in srgb,var(--accent) 30%,transparent)}
+.panel.is-preview::after{content:"Release to hide";position:absolute;z-index:6;top:50%;left:50%;transform:translate(-50%,-50%);
+  white-space:nowrap;padding:8px 14px;border-radius:999px;background:var(--accent-fill);color:var(--text);font-size:14px;font-weight:700}
+
+/* ---------- Dividers ---------- */
+.divider{position:relative;z-index:3;touch-action:none;user-select:none}
+.divider::before{content:"";position:absolute;top:0;bottom:0;left:4px;width:1px;background:var(--line);transition:background .15s}
+.divider.is-live{cursor:col-resize}
+.divider.is-live::after{content:"";position:absolute;top:0;bottom:0;left:-4px;right:-4px}
+.divider.is-hidden{visibility:hidden}
+.grip{position:absolute;top:50%;left:50%;width:7px;height:40px;transform:translate(-50%,-50%);border-radius:4px;
+  background:var(--accent);border:1px solid var(--black);opacity:0;transition:opacity .15s;pointer-events:none}
+.divider.is-live:hover .grip,.divider.is-active .grip,.divider:focus-visible .grip{opacity:1}
+.divider.is-live:hover::before,.divider.is-active::before{background:var(--emph)}
+.divider:focus-visible{outline:none}
+.divider:focus-visible .grip{outline:2px solid var(--text);outline-offset:2px}
+
+/* ---------- Footer ---------- */
+.footer{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:0 24px;min-width:0;overflow:hidden;
+  border-top:1px solid var(--line);background:var(--bg)}
+.workspace:not(.has-sel) .footer,.workspace.foot-off .footer{visibility:hidden}
+.f-hint{margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  background:none;border:0;padding:0;font-size:13px;color:var(--subtle);text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.f-hint:hover{color:var(--text)}
+.f-hint:empty{display:none}
+.btn{height:38px;padding:0 16px;border-radius:999px;font-size:14px;white-space:nowrap;cursor:pointer;flex:none}
+.btn-secondary{background:transparent;color:var(--text);border:1px solid var(--text)}
+.btn-secondary:hover{background:var(--surface)}
+.btn-primary{background:var(--btn-bg);color:var(--btn-fg);border:1px solid var(--btn-bg)}
+.btn-primary:hover{opacity:.86}
+.btn:disabled,.btn:disabled:hover{background:var(--surface);color:var(--emph);border-color:var(--line);opacity:1;cursor:not-allowed}
+.btn-ghost{height:auto;padding:2px 4px;border:0;background:none;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+
+/* Footer: solid black action bar */
+.footer{background:#000000;border-top:1px solid #34342E;color:#FFFFFF}
+.footer :focus-visible{outline-color:#FFFFFF}
+.footer .f-hint{color:#D9D9CC;text-decoration-color:#8C8C80}
+.footer .f-hint:hover{color:#FFFFFF}
+.footer .btn-secondary{background:transparent;color:#FFFFFF;border-color:#FFFFFF}
+.footer .btn-secondary:hover{background:rgba(255,255,255,.12)}
+.footer .btn-primary{position:relative;overflow:hidden;isolation:isolate;color:#000000;font-weight:700;border:1px solid #FFFFFF;
+  background:linear-gradient(180deg,#F1FFB8 0%,#D7FF59 55%,#CCF543 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7);transition:box-shadow .2s,filter .2s}
+.footer .btn-primary:hover{opacity:1;filter:brightness(1.05);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 1px #FFFFFF}
+/* One-time shine and pulse when Close becomes available */
+.footer .btn-primary::after{content:"";position:absolute;inset:-2px auto -2px -60%;width:45%;z-index:-1;pointer-events:none;opacity:0;
+  background:linear-gradient(100deg,transparent 0%,rgba(255,255,255,.85) 50%,transparent 100%);transform:skewX(-18deg)}
+.footer .btn-primary.go{animation:ctaPulse .9s ease-out}
+.footer .btn-primary.go::after{animation:ctaShine .9s ease-out}
+.footer #nextBtn.go,.footer #nextBtn.go::after{animation-delay:.12s}
+@keyframes ctaShine{0%{left:-60%;opacity:1}100%{left:120%;opacity:1}}
+@keyframes ctaPulse{0%{box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 0 rgba(215,255,89,.8)}100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 12px rgba(215,255,89,0)}}
+@media (prefers-reduced-motion: reduce){.footer .btn-primary.go,.footer .btn-primary.go::after{animation:none}}
+.footer .btn:disabled,.footer .btn:disabled:hover{background:#1F1F1C;color:#8C8C80;border-color:#34342E;font-weight:400}
+
+/* ---------- Toast ---------- */
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:60;transform:translate(-50%,8px);padding:8px 14px;border-radius:999px;
+  background:var(--toast-bg);color:var(--toast-fg);font-size:13px;font-weight:700;white-space:nowrap;
+  opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.workspace.has-sel .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+
+/* ---------- Help ---------- */
+.pop{position:fixed;top:calc(env(safe-area-inset-top,0px) + 58px);right:16px;z-index:40;width:min(400px,calc(100vw - 32px));
+  max-height:calc(100vh - 80px);overflow:auto;
+  padding:20px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);box-shadow:0 10px 30px var(--pop-shadow)}
+.pop[hidden]{display:none}
+.pop h2{margin:0 0 12px;font-size:16px}
+.pop ul{margin:0 0 16px;padding-left:18px}
+.pop li{margin-bottom:8px;font-size:14px;line-height:1.45}
+.scrim{display:none;position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.35)}
+
+/* ---------- Shared content ---------- */
+.muted{color:var(--subtle)}
+.small{font-size:12px}
+.link-btn{background:none;border:0;padding:0;font-size:13px;font-weight:700;color:var(--text);text-decoration:underline;text-underline-offset:3px;line-height:inherit}
+.link-btn:hover{color:var(--subtle)}
+.status{display:inline-block;background:var(--ph);color:var(--text);font-size:12px;padding:2px 8px;border-radius:4px;white-space:nowrap}
+.status.done{background:var(--text);color:var(--bg)}
+.empty-note{border:1px dashed var(--line);border-radius:8px;padding:14px;color:var(--subtle);margin-bottom:14px;font-size:13px}
+.empty-alerts{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:56px 24px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.empty-alerts p{margin:0;font-weight:700;color:var(--subtle)}
+.table-box{overflow-x:clip}
+table{width:100%;border-collapse:collapse}
+th{background:var(--surface);text-align:left;font-weight:400;color:var(--subtle);padding:10px 12px;font-size:13px;white-space:nowrap}
+td{padding:11px 12px;border-bottom:1px solid var(--line);color:var(--subtle);white-space:nowrap}
+td.wrap{white-space:normal;overflow-wrap:anywhere}
+.cb{width:16px;height:16px;border:1px solid var(--line);border-radius:3px;display:inline-block;vertical-align:middle;background:var(--bg)}
+
+/* ---------- Queue panel ---------- */
+.q-body{padding:0 20px 24px;container:queue / inline-size;transition:padding .28s cubic-bezier(.2,.8,.2,1)}
+.app.is-dragging .q-body{transition:none}
+.ps-closed{background:var(--accent);box-shadow:inset 0 0 0 1px var(--black)}
+.ps-escalate{background:var(--text)}
+.ps-investigate{background:var(--emph)}
+.ps-fp{background:var(--seg-fp)}
+
+/* Header progress: read-only shift summary */
+.hprog{margin-left:auto;display:flex;align-items:center;gap:14px;min-width:0}
+.hp-bar{position:relative;width:clamp(120px,20vw,260px);height:8px;border-radius:4px;background:var(--seg-fp);overflow:hidden}
+.hp-fill{position:absolute;inset:0 auto 0 0;min-width:4px;border-radius:4px;background:var(--accent);box-shadow:inset 0 0 0 1px var(--black);transition:width .6s ease}
+.hp-txt{font-size:13px;color:var(--subtle);white-space:nowrap}
+.hp-txt b{color:var(--text);font-variant-numeric:tabular-nums}
+.hp-link{border:0;background:none;padding:2px 0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.hp-link:hover{color:var(--text);text-decoration-color:var(--text)}
+.hp-link[aria-pressed="true"]{color:var(--text);font-weight:700;text-decoration-color:var(--text);text-decoration-thickness:2px}
+.q-closed-h{display:flex;align-items:baseline;gap:8px;margin:4px 0 10px}
+.q-closed-h h2{margin:0;font-size:15px}
+.hp-pct{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;min-width:3ch;text-align:right;margin-right:-6px}
+
+/* Queue filter chips (original) */
+.qfilter{padding-top:20px}
+.plegend{display:flex;flex-wrap:wrap;gap:8px}
+.pleg{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--subtle)}
+.pleg:hover{background:var(--surface)}
+.pleg b{color:var(--text);font-variant-numeric:tabular-nums}
+.pleg[aria-pressed="true"]{border-color:var(--text);box-shadow:inset 0 0 0 1px var(--text);color:var(--text)}
+.q-table{margin-top:16px}
+.sw{width:10px;height:10px;border-radius:2px;display:inline-block;flex:none}
+
+.q-body th{position:sticky;top:0;z-index:1;box-shadow:inset 0 -1px 0 var(--line)}
+tr.row{cursor:pointer}
+tr.row:hover td{background:var(--surface);color:var(--text)}
+tr.row.selected td{background:var(--surface);color:var(--text);font-weight:700}
+tr.row.selected td:first-child{box-shadow:inset 4px 0 0 var(--accent),inset 5px 0 0 var(--text)}
+.id-btn{background:none;border:0;padding:0;font-weight:700;color:var(--text);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+tr.row.closing{pointer-events:none;animation:rowWipe 1.1s cubic-bezier(.6,0,.35,1) forwards}
+tr.row.closing td,tr.row.closing .id-btn{text-decoration-line:line-through;text-decoration-thickness:1.5px;text-decoration-color:var(--emph);background:var(--surface);color:var(--emph)}
+@keyframes rowWipe{0%,41%{transform:translateX(0)}95%,100%{transform:translateX(105%)}}
+.th-m{transition:background .12s}
+.th-m:hover,.th-m.menu-open{background:var(--ph);color:var(--text)}
+.th-in{display:flex;align-items:center;gap:6px}
+.th-sort{color:var(--text);font-size:12px}
+.th-m[aria-sort]{color:var(--text);font-weight:700}
+.th-m[aria-sort] .th-sort{font-weight:700}
+.th-btn{margin-left:auto;width:22px;height:22px;border:0;border-radius:4px;background:none;display:grid;place-items:center;color:var(--subtle);opacity:0;padding:0}
+.th-m:hover .th-btn,.th-btn:focus-visible,.th-m.menu-open .th-btn{opacity:1}
+.th-btn:hover,.th-m.menu-open .th-btn{background:var(--bg);color:var(--text)}
+.col-menu{position:fixed;z-index:70;width:200px;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px var(--pop-shadow);padding:4px}
+.col-menu button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-radius:6px;padding:8px 10px;font-size:13px;text-align:left;color:var(--text)}
+.col-menu button:hover,.col-menu button:focus-visible{background:var(--surface);outline:none}
+.col-menu button.on{font-weight:700}
+.col-menu svg{width:14px;height:14px;flex:none;color:var(--subtle)}
+.col-menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+
+/* Responsive columns: Alert and Customer always show */
+@container queue (max-width:979px){.t4{display:none} tr.row.selected td.c-id{box-shadow:inset 4px 0 0 var(--accent),inset 5px 0 0 var(--text)}}
+@container queue (max-width:879px){.t3{display:none}}
+@container queue (max-width:479px){.t2{display:none} .q-body td{white-space:normal}}
+.q-body th.sorted,.q-body td.sorted{display:table-cell!important}
+
+/* ---------- Detail panel ---------- */
+.d-body{padding:0 24px;display:flex;flex-direction:column;container:detail / inline-size;transition:opacity .2s}
+.d-body > *{flex-shrink:0}
+#p-detail.is-swapping .d-body{opacity:.35;pointer-events:none}
+.d-head{padding:20px 0 16px;border-bottom:1px solid var(--line)}
+.d-id{font-size:12px;color:var(--subtle)}
+.d-desc{margin:4px 0 0;color:var(--subtle);overflow-wrap:anywhere}
+.d-head h2{margin:2px 0 0;font-size:20px;line-height:1.25;overflow-wrap:anywhere}
+.d-head h2 .k-chip{vertical-align:middle;font-size:11px}
+.d-head h2:focus{outline:none}
+.p-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-top:10px;font-size:13px;color:var(--subtle)}
+.ent-link{background:none;border:0;padding:0;font-size:13px;font-weight:700;color:var(--text);text-decoration:underline;text-decoration-color:var(--emph);text-underline-offset:3px}
+.ent-link:hover{text-decoration-color:var(--text)}
+.ent-link[aria-pressed="true"]{background:var(--accent-fill);color:var(--text);border:1px solid var(--accent-line);text-decoration:none;padding:2px 8px;margin:-2px 0;border-radius:999px}
+.p-tags{display:inline-flex;gap:6px;flex-wrap:wrap}
+.tag-sel{appearance:none;-webkit-appearance:none;border:1px solid var(--line);border-radius:6px;padding:3px 24px 3px 10px;font-size:12px;font-weight:400;color:var(--subtle);cursor:pointer;
+  background:var(--surface) var(--chev-sub) no-repeat right 8px center;background-size:10px}
+.tag-sel:hover{border-color:var(--text);color:var(--text)}
+.tag-sel.mine{background-color:var(--accent-fill);color:var(--text);border-color:var(--accent-line);background-image:var(--chev)}
+.p-sec{padding:20px 0;border-bottom:1px solid var(--line)}
+.p-sec-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:12px;flex-wrap:wrap}
+.p-sec-h h3{margin:0;font-size:15px}
+.moved-note{margin:0;font-size:12px;color:var(--subtle)}
+.p-spacer{flex:1 0 0}
+.p-sec:has(+ .p-spacer){border-bottom:0}
+.rec-card{background:var(--rec);border-radius:8px;padding:14px 16px;margin-bottom:14px}
+.rec{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rec-chip{display:inline-flex;align-items:center;gap:5px;background:var(--text);color:var(--bg);font-size:12px;font-weight:700;padding:2px 8px 2px 6px;border-radius:4px}
+/* AI sparkle on the recommendation: pops in when an alert opens, then twinkles gently */
+.spark{width:14px;height:14px;flex:none;overflow:visible;color:var(--spark)}
+.spark path{fill:currentColor;transform-box:fill-box;transform-origin:center}
+.spark .s-big{animation:sparkTwinkle 3.2s ease-in-out infinite}
+.spark .s-small{animation:sparkBlink 3.2s ease-in-out infinite}
+.spark.in .s-big{animation:sparkIn .6s cubic-bezier(.2,1.6,.4,1) both,sparkTwinkle 3.2s ease-in-out .6s infinite}
+.spark.in .s-small{animation:sparkIn .6s cubic-bezier(.2,1.6,.4,1) .15s both,sparkBlink 3.2s ease-in-out .75s infinite}
+@keyframes sparkIn{0%{transform:scale(0) rotate(-45deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes sparkTwinkle{0%,70%,100%{transform:none}80%{transform:scale(.78) rotate(20deg)}90%{transform:scale(1.12)}}
+@keyframes sparkBlink{0%,60%,100%{opacity:1;transform:none}72%{opacity:.25;transform:scale(.6)}84%{opacity:1;transform:scale(1.2)}}
+@media (prefers-reduced-motion: reduce){.spark path{animation:none!important}}
+.conf{font-size:12px;color:var(--subtle)}
+.f-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.f-grid{display:grid;grid-template-columns:1fr;gap:10px}
+.factor{border:1px solid transparent;border-radius:8px;padding:10px 12px 14px 16px;background:var(--surface);display:flex;flex-direction:column}
+.factor.showing,.factor.showing:hover{border-color:transparent}
+.factor .f-foot{margin-top:auto}
+.f-title{font-weight:700;font-size:14px;margin:0;color:var(--text)}
+.f-desc{margin:4px 0 0;color:var(--subtle)}
+/* Evidence card: risk impact top left, icon actions top right, content below */
+.f-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.f-acts{display:flex;gap:4px;flex:none}
+.ic-btn,.ic-btn.src-link,.ic-btn.src-link[aria-pressed="true"]{position:relative;display:grid;place-items:center;width:32px;height:32px;padding:0;margin:0;border:1px solid transparent;border-radius:50%;background:none;color:var(--subtle);text-decoration:none;cursor:pointer;transition:color .12s,background .12s}
+.ic-btn svg,.ic-btn.src-link svg{width:16px;height:16px;display:block}
+.ic-btn:hover{background:var(--ph);color:var(--text)}
+.ic-btn.src-link[aria-pressed="true"],.ic-btn.src-link[aria-pressed="true"]:hover{background:var(--accent-fill);border-color:var(--accent-line);color:var(--text)}
+.ic-btn[aria-disabled="true"]{color:var(--emph);cursor:default}
+.ic-btn[aria-disabled="true"]:hover{background:none}
+.ic-btn[data-tip]:hover::after,.ic-btn[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:0;z-index:6;white-space:nowrap;padding:4px 8px;border-radius:4px;background:var(--toast-bg);color:var(--toast-fg);font-size:12px;font-weight:700;pointer-events:none}
+.f-added{display:flex;align-items:center;gap:6px;margin:10px 0 0;padding-top:8px;font-size:12px;color:var(--subtle)}
+.factor .f-added{margin-top:auto;padding-top:12px}
+.f-added svg{width:13px;height:13px;flex:none}
+.f-kind{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:2px}
+.k-chip{font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px;background:var(--bg);border:1px solid var(--line);color:var(--text)}
+.k-dir{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--subtle)}
+.k-dir svg{width:10px;height:10px}
+.k-dir.up svg{color:var(--up)}
+.k-dir.down svg{color:var(--down)}
+.k-dot{width:6px;height:6px;border-radius:50%;background:var(--emph);display:inline-block}
+.src-link{background:none;border:0;padding:4px 0;font-size:13px;font-weight:700;color:var(--text);text-decoration:underline;text-underline-offset:3px;display:inline-flex;gap:6px;align-items:center}
+.src-link svg{width:14px;height:14px}
+.src-link[aria-pressed="true"]{background:var(--accent-fill);color:var(--text);border:1px solid var(--accent-line);text-decoration:none;padding:4px 10px;border-radius:999px}
+.add-btn{border:0;background:none;padding:4px 0;font-size:13px;font-weight:700;color:var(--text);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.add-btn:hover{color:var(--subtle)}
+.add-btn[aria-pressed="true"]{background:var(--accent-fill);color:var(--text);border:1px solid var(--accent-line);text-decoration:none;padding:4px 10px;border-radius:999px}
+@container detail (min-width:700px){.f-grid,.note-blocks{grid-template-columns:1fr 1fr}.note-block[data-note="sum"]{grid-column:1/-1}}
+
+.cot{margin-top:14px;color:var(--subtle)}
+.cot-h{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:8px 0;font-size:13px;font-weight:700;text-align:left;color:var(--text)}
+.cot-h svg{color:var(--accent-text);flex:none}
+.cot-label{color:var(--accent-text)}
+.cot-n{font-weight:400;color:var(--subtle)}
+.cot-list{list-style:none;margin:0;padding:0 0 4px;display:grid;gap:2px}
+.cot-step{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:6px 0;text-align:left;font-size:13px;color:var(--subtle)}
+.cot-step:hover .cot-t{text-decoration:underline;text-underline-offset:3px}
+.cot-num{flex:none;min-width:14px;font-variant-numeric:tabular-nums}
+.cot-list li.open .cot-num,.cot-list li.open .cot-t{color:var(--text)}
+.cot-chev{width:12px;height:12px;flex:none;transition:transform .2s ease}
+.cot-h .cot-chev,.cot-step .cot-chev{margin-left:auto}
+.cot.open > .cot-h > .cot-chev,.cot-list li.open > .cot-step > .cot-chev{transform:rotate(90deg)}
+.cot-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .22s ease}
+.cot-inner{overflow:hidden;min-height:0}
+.cot.open > .cot-body,.cot-list li.open > .cot-body{grid-template-rows:1fr}
+.cot-d{margin:0 0 8px 24px;padding:4px 12px;border-left:2px solid var(--line);font-size:13px}
+.cot-l{margin:0 0 6px}
+.cot-d ul{margin:2px 0 0;padding-left:16px}
+.cot-d li{margin:2px 0}
+.cot-d code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;background:var(--surface);padding:1px 4px;border-radius:3px;word-break:break-word}
+
+.notes-dock{position:sticky;bottom:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:12px;
+  background:var(--notes);border-top:1px solid var(--line);margin:0 -24px;padding:16px 24px 12px;cursor:pointer}
+.notes-dock h3{margin:0;font-size:15px}
+#close-sec{background:var(--notes);border:0;padding:8px 24px 32px;margin:0 -24px}
+fieldset{border:0;margin:0 0 14px;padding:0}
+legend{font-size:13px;font-weight:700;margin-bottom:8px}
+.sel-wrap select{width:100%;max-width:340px;appearance:none;-webkit-appearance:none;border:1px solid var(--text);border-radius:8px;padding:10px 36px 10px 12px;font-size:14px;color:var(--text);cursor:pointer;
+  background:var(--bg) var(--chev) no-repeat right 12px center}
+fieldset.flash{border-radius:8px;animation:flash 1.4s ease}
+@keyframes flash{0%,50%{box-shadow:0 0 0 4px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
+.draft-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.draft-h label,.draft-h .draft-lbl{font-size:13px;font-weight:700}
+.note-box{border:1px solid var(--line);border-radius:8px;background:var(--bg);overflow:hidden;transition:border-color .15s}
+.note-box:focus-within{border-color:var(--text)}
+.note-blocks{list-style:none;margin:0;padding:12px 12px 0;display:grid;gap:8px}
+.note-block{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;background:var(--surface);border:1px solid transparent;border-radius:6px;padding:10px 12px}
+.nb-main{min-width:0}
+.note-block .f-desc{margin:4px 0 0}
+.nb-x{flex:none;display:grid;place-items:center;width:28px;height:28px;margin:-5px -6px 0 0;background:none;border:0;border-radius:50%;padding:0;color:var(--subtle);font-size:18px;line-height:1;cursor:pointer}
+.nb-x:hover{color:var(--text);background:var(--ph)}
+.note-empty{margin:12px 12px 0;padding:10px 12px;border:1px dashed var(--line);border-radius:6px;color:var(--subtle);font-size:13px}
+.draft-ed{display:block;min-height:150px;max-height:380px;overflow:auto;padding:12px;outline:none;font-size:13px;line-height:1.5;color:var(--text);background:var(--bg)}
+.draft-ed:empty::before{content:attr(data-placeholder);color:var(--subtle)}
+.draft-ed p,.draft-ed > div{margin:0 0 8px}
+.draft-ed ul,.draft-ed ol{margin:0 0 8px;padding-left:20px}
+.draft-ed li{margin:0 0 6px}
+.draft-ed li b{color:var(--text);font-weight:700}
+.draft-ed a{color:var(--text)}
+.draft-lbl{font-weight:700}
+.note-box textarea{display:block;width:100%;min-height:150px;border:0;border-radius:0;padding:12px;outline:none;resize:vertical;font-size:13px;color:var(--text);background:var(--bg)}
+.note-tools{display:flex;align-items:center;gap:2px;border-top:1px solid var(--line);padding:4px 8px;background:var(--surface)}
+.note-tools button{background:none;border:0;border-radius:4px;width:28px;height:28px;display:grid;place-items:center;color:var(--subtle);font-size:13px;padding:0}
+.note-tools button:hover{background:var(--ph);color:var(--text)}
+.note-tools .tsep{width:1px;height:16px;background:var(--line);margin:0 4px}
+.approve{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+.approve label{display:inline-flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
+.approve input{width:18px;height:18px;accent-color:var(--text);margin:0}
+.approve .stamp{font-size:12px;color:var(--subtle)}
+.approve-note{flex-basis:100%;margin:-6px 0 0 26px;font-size:11px;line-height:1.45;color:var(--subtle)}
+
+/* ---------- Evidence panel (customer record) ---------- */
+.e-body{container:record / inline-size}
+.ev-intro{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;margin-bottom:20px;border-radius:8px;background:var(--surface);font-size:13px}
+.ev-intro .ev-sub{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;color:var(--subtle);font-size:12px}
+.ev-intro .mark{width:10px;height:10px;border-radius:2px;background:var(--accent);box-shadow:inset 0 0 0 1px var(--black);flex:none}
+.rec-name{margin:0 0 4px;font-size:20px}
+.record h3{font-size:15px;margin:0 0 10px}
+.section-label{font-size:13px;color:var(--subtle);margin:0 0 10px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:28px}
+.block-card{background:var(--surface);border-radius:8px;min-height:96px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.block-card .t{font-weight:700;color:var(--subtle)}
+.block-card .bar{height:8px;border-radius:4px;background:var(--ph)}
+.rec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:28px}
+.fld{border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.fld .k{font-size:12px;color:var(--subtle)}
+.fld .v{font-weight:700;margin-top:2px}
+.activity{list-style:none;padding:0;margin:0 0 28px;border:1px solid var(--line);border-radius:8px}
+.activity li{display:grid;grid-template-columns:110px 1fr;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.activity li:last-child{border-bottom:0}
+@container record (max-width:420px){.activity li{grid-template-columns:1fr;gap:2px}}
+.record td,.record th{white-space:normal;padding:10px 8px}
+.record .rec-tx td:first-child{white-space:nowrap}
+.amt{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap!important}
+.hl,.hl .k,.hl .small,td.hl-cell{background:var(--accent-fill)!important;color:var(--text)!important}
+.fld.hl{border-color:var(--accent-fill)}
+.e-alerts{margin-bottom:28px}
+
+/* Record: long scroll with sticky section nav */
+.e-body{padding-top:0}
+.rec-top{padding-top:24px}
+.rnav{position:sticky;top:0;z-index:3;display:flex;gap:2px;margin:28px -24px 0;padding:0 24px;background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.rnav::-webkit-scrollbar{display:none}
+.rtab{position:relative;flex:none;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 10px;border:0;background:none;font-size:13px;color:var(--subtle);white-space:nowrap}
+.rtab:hover{color:var(--text)}
+.rtab[aria-current="true"]{color:var(--text);font-weight:700}
+.rtab[aria-current="true"]::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:3px;border-radius:2px 2px 0 0;background:var(--text)}
+.rtab:focus-visible{outline-offset:-4px}
+.badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--text);color:var(--bg);font-size:11px;font-weight:700;display:inline-grid;place-items:center}
+.rs{padding-top:24px}
+.record .rs-h{margin:0 0 14px;font-size:17px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.rs-sub{margin-bottom:22px}
+.rs-subh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px}
+.rs-subh h4{margin:0;font-size:14px}
+.rs-sub .rec-grid{margin-bottom:0}
+.r-empty{padding:18px 12px;border:1px dashed var(--line);border-radius:8px;text-align:center;color:var(--subtle);font-size:13px}
+.r-empty.hl{border:1px solid var(--accent-fill)}
+.tx-sum{display:flex;gap:16px;margin:0 0 12px;font-size:13px}
+.tx-sum div{display:flex;gap:16px}
+.tx-sum dt{font-weight:700}
+.tx-sum dd{margin:0}
+.tx-filters{display:flex;flex-wrap:wrap;gap:10px 20px;margin-bottom:14px}
+.tf{display:flex;flex-direction:column;min-width:110px;border-bottom:1px solid var(--emph);padding-bottom:4px}
+.tf .k{font-size:11px;color:var(--subtle)}
+.tf .v{font-size:13px;font-weight:700}
+.txid{display:inline-block;max-width:8.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.record table{font-size:13px}
+tr.hl-row td{background:var(--accent-fill)!important;color:var(--text)!important}
+tr.hl-row .txid{text-decoration-color:var(--emph)}
+.rcard{border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px;background:var(--bg)}
+.rcard.hl-card{background:var(--accent-fill);border-color:var(--accent-fill)}
+.rcard.hl-card .rpart:not(.err),.rcard.hl-card .stepper,.rcard.hl-card .rparts-wrap > summary{background:var(--bg)}
+.rcard-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.score{font-weight:700;font-size:15px;min-width:2.5ch;font-variant-numeric:tabular-nums}
+.rcard-title{font-weight:700}
+.rcard-desc{margin:6px 0 0;color:var(--subtle);font-size:13px}
+.meta{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px 16px;margin:12px 0}
+.meta dt{font-size:11px;color:var(--subtle)}
+.meta dd{margin:0;font-size:13px;font-weight:700;overflow-wrap:anywhere}
+.record table.mini th{font-size:11px;padding:6px 8px}
+.record table.mini td{padding:7px 8px}
+.rcard-foot{margin-top:10px;text-align:right}
+.kv{border-top:1px solid var(--line)}
+.kv-row{display:grid;grid-template-columns:minmax(110px,42%) 1fr;gap:12px;padding:7px 8px;border-bottom:1px solid var(--line);font-size:13px}
+.kv-row .k{color:var(--subtle)}
+.kv-row .v{font-weight:700;overflow-wrap:anywhere}
+.li{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.li .meta{margin:0}
+.rrule{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.rrule-h{display:flex;align-items:baseline;gap:8px}
+.score.sm{font-size:13px;min-width:2ch}
+.rrule-name{font-weight:700;font-size:13px;overflow-wrap:anywhere}
+.rcard-title{overflow-wrap:anywhere}
+.entity.hl{padding:6px 8px;border-radius:6px}
+.li.hl{border-color:var(--accent-fill)}
+/* Record sections: read-only tables in the alert queue's style */
+.record .rs-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 12px}
+.record .rs-head .rs-h{margin:0;padding:0;border:0;font-size:17px}
+.src-out{display:inline-flex;align-items:center;gap:4px;flex:none;border:0;background:none;padding:2px 0;font-size:13px;color:var(--text);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;cursor:pointer}
+.src-out:hover{text-decoration-color:var(--text)}
+.src-out .ext{width:12px;height:12px;flex:none}
+.record .rs-sub{margin-bottom:0}
+.record .rs-sub + .rs-sub{margin-top:16px}
+.record .rs-subh{margin:0 0 6px;font-size:13px;font-weight:700;color:var(--text)}
+.r-meta{margin:0 0 10px;font-size:13px;color:var(--subtle)}
+.record table.r-tbl{font-size:13px}
+.record table.r-tbl th{padding:8px 10px;font-size:12px}
+.record table.r-tbl td{padding:9px 10px;white-space:nowrap}
+.record table.r-tbl td.wrap{white-space:normal}
+.r-tbl th.amt,.r-tbl td.amt{text-align:right;font-variant-numeric:tabular-nums}
+.r-tbl .id-btn{font-weight:700}
+.r-tbl .r-cur{color:var(--text)}
+.r-tbl .age{font-weight:400}
+.r-none{display:flex;gap:12px;margin:0;padding:9px 10px;border-bottom:1px solid var(--line);font-size:13px;color:var(--subtle)}
+.rs-head + .r-none{border-top:1px solid var(--line)}
+.r-none + .rs-sub{margin-top:16px}
+.r-none-k{font-weight:700;color:var(--text);min-width:11em}
+.record .kv{border-top:1px solid var(--line)}
+@container record (min-width:620px){.record .kv{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}}
+@container record (max-width:519px){.r-tbl .e2{display:none}}
+@container record (max-width:419px){.r-tbl .e3{display:none} .r-none-k{min-width:0}}
+.entity{display:flex;flex-direction:column;gap:2px;margin-top:2px}
+.entity .k{font-size:11px;color:var(--subtle)}
+.entity .v{font-size:13px;font-weight:700}
+.ent-rel{font-size:13px}
+.age{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--err)}
+.age svg{width:14px;height:14px}
+.rparts{display:grid;gap:4px;margin:12px 0}
+.rparts-wrap{margin:12px 0}
+.rparts-wrap > summary{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font-size:13px;font-weight:700;cursor:pointer;list-style:none}
+.rparts-wrap > summary::-webkit-details-marker{display:none}
+.rparts-wrap > summary::after{content:"";margin-left:auto;width:10px;height:10px;flex:none;background:var(--chev-sub) no-repeat center/10px;transition:transform .2s}
+.rparts-wrap[open] > summary::after{transform:rotate(180deg)}
+.rparts-wrap .rparts{margin:6px 0 0}
+.rp-due{color:var(--err)}
+.rpart{border-radius:6px;background:var(--surface)}
+.rpart summary{display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:12.5px;font-weight:700;cursor:pointer;list-style:none}
+.rpart summary::-webkit-details-marker{display:none}
+.rpart summary::after{content:"";margin-left:auto;width:10px;height:10px;flex:none;background:var(--chev-sub) no-repeat center/10px;transition:transform .2s}
+.rpart[open] summary::after{transform:rotate(180deg)}
+.rpart.err{background:var(--err-bg)}
+.rpart.err summary{color:var(--err)}
+.cnt{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#B42318;color:#FFFFFF;font-size:11px;display:inline-grid;place-items:center}
+.rpart-body{padding:2px 10px 10px}
+.rpart-body .line{height:8px;margin:6px 0;border-radius:2px;background:var(--ph)}
+.r-err{background:var(--err-bg);color:var(--err);border-radius:6px;padding:10px 12px;font-size:13px;margin-bottom:10px}
+.r-err p{margin:0 0 6px}
+.r-err code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;word-break:break-word}
+.stepper{list-style:none;margin:0;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px 16px;background:var(--surface);border-radius:6px;font-size:12.5px;color:var(--subtle)}
+.stepper li{display:inline-flex;align-items:center;gap:6px}
+.sn{width:20px;height:20px;border-radius:50%;border:1px solid var(--emph);display:inline-grid;place-items:center;font-size:11px}
+.stepper li[aria-current]{color:var(--text);font-weight:700}
+.stepper li[aria-current] .sn{background:var(--text);border-color:var(--text);color:var(--bg)}
+
+/* ---------- Phone: one panel at a time, stacked ---------- */
+.app.is-mobile{grid-template-columns:minmax(0,1fr)}
+.app.is-mobile .topbar .menu-btn{display:inline-flex}
+.app.is-mobile .topbar{padding:0 16px 0 8px;gap:16px}
+.app.is-mobile .ph-bar:nth-of-type(n+2){display:none}
+.app.is-mobile .hp-bar{display:none}
+.app.is-mobile .titlebar{padding:0 16px}
+.app.is-mobile .nav{position:fixed;top:0;bottom:0;left:0;z-index:30;width:260px;transform:translateX(-100%);
+  transition:transform .28s cubic-bezier(.2,.8,.2,1);padding-top:env(safe-area-inset-top,0px)}
+.app.is-mobile.nav-open .nav{transform:none}
+.app.is-mobile.nav-open .scrim{display:block}
+.app.is-mobile .workspace{display:block}
+.app.is-mobile .panel{position:absolute;inset:0;transform:translateX(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.app.is-mobile #p-queue{transform:none;z-index:1}
+.app.is-mobile #p-detail{z-index:2;bottom:68px}
+.app.is-mobile #p-evidence{z-index:5;bottom:0}
+.app.is-mobile .panel:not(.is-hidden){transform:none}
+.app.is-mobile .panel-inner{min-width:0!important}
+.app.is-mobile .divider,.app.is-mobile .ctl,.app.is-mobile .restores,.app.is-mobile .close-x,.app.is-mobile .f-hint{display:none}
+.app.is-mobile .back{display:inline-flex}
+.app.is-mobile .footer{position:absolute;left:0;right:0;bottom:0;z-index:4;height:68px;padding:0 16px;gap:8px;transform:translateY(100%);transition:transform .28s}
+.app.is-mobile .workspace.has-sel .footer{transform:none}
+.app.is-mobile .btn{padding:0 14px}
+.app.is-mobile .panel-body{padding-left:16px!important;padding-right:16px!important}
+.app.is-mobile .rnav{margin-left:-16px;margin-right:-16px;padding:0 16px}
+.app.is-mobile .notes-dock,.app.is-mobile #close-sec{margin:0 -16px;padding-left:16px;padding-right:16px}
+
+@media (prefers-reduced-motion: reduce){*{transition:none!important} tr.row.closing{animation:none;opacity:.5}}
+</style>
+</head>
+<body>
+<div class="app no-anim" id="app">
+  <nav class="nav" id="nav" aria-label="Main navigation">
+    <div class="nav-head" role="img" aria-label="ThirdEye"><span class="logo-rail">Ɛi</span><span class="logo-full">ThirdƐye</span></div>
+    <button class="icon-btn nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-label="Expand navigation" data-icon="sidebar"></button>
+    <span class="nav-dot" title="Collapsed to make room"></span>
+    <ul class="nav-items" role="list">
+      <li><span class="nav-ico"></span><span class="nav-bar"></span></li>
+      <li class="on"><span class="nav-ico"></span><span class="nav-bar" style="width:96px"></span></li>
+      <li><span class="nav-ico"></span><span class="nav-bar" style="width:132px"></span></li>
+      <li><span class="nav-ico"></span><span class="nav-bar" style="width:104px"></span></li>
+      <li><span class="nav-ico"></span><span class="nav-bar" style="width:120px"></span></li>
+      <li><span class="nav-ico"></span><span class="nav-bar" style="width:88px"></span></li>
+    </ul>
+  </nav>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Open navigation" data-icon="menu"></button>
+      <button class="icon-btn help-btn" id="helpBtn" type="button" aria-label="How the panels work" aria-expanded="false" aria-controls="help" data-icon="help"></button>
+      <span class="ph-bar"></span><span class="ph-bar"></span><span class="ph-bar"></span>
+    </header>
+    <div class="titlebar"><span data-icon="sparkle"></span><h1>AI triage</h1><div class="hprog" id="hprog"></div></div>
+
+    <div class="workspace" id="ws">
+      <section class="panel" id="p-queue" data-panel="queue" aria-label="Alert queue">
+        <div class="panel-inner">
+          <div class="panel-head">
+            <span class="panel-title">Alert queue</span>
+            <span class="restores"></span>
+            <span class="ctl">
+              <button class="icon-btn" type="button" data-act="max" aria-pressed="false" aria-label="Maximise alert queue"></button>
+              <button class="icon-btn" type="button" data-act="collapse" aria-label="Collapse alert queue" data-icon="collapse"></button>
+            </span>
+          </div>
+          <div class="panel-body q-body" id="qbody"></div>
+        </div>
+      </section>
+
+      <div class="divider" id="d1" role="separator" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="Resize alert queue and alert detail"><span class="grip"></span></div>
+
+      <section class="panel" id="p-detail" data-panel="detail" aria-label="Alert detail">
+        <div class="panel-inner">
+          <div class="panel-head">
+            <button class="icon-btn back" type="button" data-act="back" aria-label="Back to alert queue" data-icon="back"></button>
+            <span class="panel-title">Alert detail</span>
+            <span class="restores"></span>
+            <span class="ctl">
+              <button class="icon-btn" type="button" data-act="max" aria-pressed="false" aria-label="Maximise alert detail"></button>
+              <button class="icon-btn" type="button" data-act="collapse" aria-label="Collapse alert detail" data-icon="collapse"></button>
+            </span>
+            <button class="icon-btn close-x" type="button" data-act="close-detail" aria-label="Close alert detail" data-icon="close"></button>
+          </div>
+          <div class="panel-body d-body" id="dbody"></div>
+        </div>
+      </section>
+
+      <div class="divider" id="d2" role="separator" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="Resize alert detail and evidence source"><span class="grip"></span></div>
+
+      <section class="panel" id="p-evidence" data-panel="evidence" aria-label="Evidence source">
+        <div class="panel-inner">
+          <div class="panel-head">
+            <button class="icon-btn back" type="button" data-act="back" aria-label="Back to alert detail" data-icon="back"></button>
+            <span class="panel-title" id="evTitle">Evidence source</span>
+            <span class="restores"></span>
+            <span class="ctl">
+              <button class="icon-btn" type="button" data-act="max" aria-pressed="false" aria-label="Maximise evidence source"></button>
+              <button class="icon-btn" type="button" data-act="collapse" aria-label="Collapse evidence source" data-icon="collapse"></button>
+            </span>
+            <button class="icon-btn close-x" type="button" data-act="close-evidence" aria-label="Close evidence source" data-icon="close"></button>
+          </div>
+          <div class="panel-body e-body" id="ebody"></div>
+        </div>
+      </section>
+
+      <footer class="footer" id="footer">
+        <button class="f-hint" id="fhint" type="button" data-act="goclose"></button>
+        <button class="btn btn-secondary" type="button" data-act="save" id="saveBtn">Save draft</button>
+        <button class="btn btn-primary" type="button" data-act="close" id="closeBtn" aria-describedby="fhint">Close</button>
+        <button class="btn btn-primary" type="button" data-act="next" id="nextBtn" aria-describedby="fhint">Close &amp; next</button>
+      </footer>
+
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="scrim" id="scrim"></div>
+</div>
+
+<div class="pop" id="help" role="dialog" aria-label="How the panels work" hidden>
+  <h2>How the panels work</h2>
+  <ul>
+    <li>Select an alert to open it beside the queue. View source on a factor opens the customer record with that evidence highlighted.</li>
+    <li>Drag a divider to resize. Drag past a panel’s minimum width to hide it.</li>
+    <li>Double-click a divider, or press Enter on it, to cycle layouts: balanced, then each panel in focus.</li>
+    <li>Use a panel’s header to collapse or maximise it. A collapsed panel shrinks to a narrow column with its name. Select the column to bring the panel back.</li>
+    <li>When space runs short, the navigation gives way first, then the alert queue, then the alert detail. A lime dot marks anything hidden this way, and it returns when there’s room.</li>
+    <li>The queue drops columns as it narrows. Alert and customer always show.</li>
+    <li>Close and Close &amp; next unlock once you choose an outcome.</li>
+    <li>Arrow keys resize a focused divider (hold Shift for bigger steps). Esc closes evidence, then the alert.</li>
+  </ul>
+  <button class="btn btn-secondary" type="button" id="resetBtn">Reset layout</button>
+</div>
+<div class="col-menu" id="colmenu" role="menu" hidden></div>
+
+<script>
+(() => {
+  /* ================= Icons ================= */
+  const ICON = {
+    sidebar:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></svg>',
+    menu:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+    help:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.3"/><path d="M12 16.8h.01"/></svg>',
+    sparkle:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4c.4 3.6 2.4 5.6 6 6-3.6.4-5.6 2.4-6 6-.4-3.6-2.4-5.6-6-6 3.6-.4 5.6-2.4 6-6z"/><path d="M18 15.5c.2 1.4.9 2.1 2.3 2.3-1.4.2-2.1.9-2.3 2.3-.2-1.4-.9-2.1-2.3-2.3 1.4-.2 2.1-.9 2.3-2.3z"/></svg>',
+    collapse:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M8.5 4.5v15M15 9.5 12.5 12l2.5 2.5"/></svg>',
+    max:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12h17M3.5 12 7 8.5M3.5 12 7 15.5M20.5 12 17 8.5M20.5 12 17 15.5"/></svg>',
+    restore:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12h7M9.5 12 6.5 9M9.5 12l-3 3M21.5 12h-7M14.5 12l3-3M14.5 12l3 3M12 6v12"/></svg>',
+    close:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
+    back:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>'
+  };
+  document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin', ICON[el.dataset.icon]));
+  const PLUS = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>';
+  const TICK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>';
+  const EYE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg>';
+  const ARROW_UP = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 8.5v-7M2 4.5l3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+  const ARROW_DOWN = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1.5v7M2 5.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+  const BRAIN = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 2.6A2.1 2.1 0 0 0 4.4 4 2 2 0 0 0 2.8 7.4a2.2 2.2 0 0 0 .9 3.6A2.1 2.1 0 0 0 7.2 13.2z"/><path d="M8.8 2.6A2.1 2.1 0 0 1 11.6 4a2 2 0 0 1 1.6 3.4 2.2 2.2 0 0 1-.9 3.6 2.1 2.1 0 0 1-3.5 2.2z"/><path d="M4.6 6.2h1.4M5 9.4h1.6M11.4 6.2H10M11 9.4H9.4"/></svg>';
+  const CHEV = '<svg class="cot-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const HAMB = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 3.5h10M2 7h10M2 10.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+  const MI = {
+    set:'<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M2 4h10M2 10h10"/><circle cx="5" cy="4" r="1.6"/><circle cx="9" cy="10" r="1.6"/></svg>',
+    up:'<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 12V2M3.5 5.5L7 2l3.5 3.5"/></svg>',
+    down:'<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2v10M3.5 8.5L7 12l3.5-3.5"/></svg>',
+    filter:'<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h10L8.2 7.5V11L5.8 12V7.5z"/></svg>'
+  };
+
+  /* ================= Data ================= */
+  const SEGS = {escalate:{label:'Escalate'}, investigate:{label:'Investigate'}, fp:{label:'Likely false positive'}};
+  const KIND = {up:'Raises risk', down:'Lowers risk', ctx:'Context'};
+  const kindChip = w => `<span class="k-dir ${w}">${w==='up' ? ARROW_UP : w==='down' ? ARROW_DOWN : '<span class="k-dot" aria-hidden="true"></span>'}${KIND[w]}</span>`;
+
+  /* Source-aligned record data (fictional values; structure from the ThirdEye DemoBanking account screens) */
+  const RULE_DESC = {
+    SegAcct_Loan_CloseOff:'Loan closed off after large cash payment',
+    Pattern_Credits_CashAllAccounts:'Structuring of cash over many accounts owned by a customer',
+    Trans_Credit_CashHighValue:'Single high value cash credit transaction',
+    SegAcct_Fund_Trans_Credit_MoreThanExpectedValue:'Large single transaction more than the expected value'
+  };
+  // Short, human-readable rule names for the queue. System names stay in the data; set USE_SYSTEM_RULE_NAMES to true to revert.
+  const USE_SYSTEM_RULE_NAMES = false;
+  // Reviewed and approved checkbox, hidden for now. Set to true to bring back the checkbox, its disclaimer and the approval gate on Close.
+  const REQUIRE_APPROVAL = false;
+  const approvedOk = () => !REQUIRE_APPROVAL || !!S.approved;
+  const RULE_NAME = {
+    SegAcct_Loan_CloseOff:'Loan closed after cash payment',
+    Pattern_Credits_CashAllAccounts:'Cash spread across accounts',
+    Trans_Credit_CashHighValue:'High value cash credit',
+    SegAcct_Fund_Trans_Credit_MoreThanExpectedValue:'Credit above expected value'
+  };
+  const ruleName = r => USE_SYSTEM_RULE_NAMES ? r : (RULE_NAME[r] || r);
+  const RULE_SCORE = {SegAcct_Loan_CloseOff:90, Pattern_Credits_CashAllAccounts:90, Trans_Credit_CashHighValue:70, SegAcct_Fund_Trans_Credit_MoreThanExpectedValue:60};
+  const PATTERN_RULES = {
+    loan:['SegAcct_Loan_CloseOff','Pattern_Credits_CashAllAccounts'],
+    loan1:['SegAcct_Loan_CloseOff'],
+    cash:['Trans_Credit_CashHighValue','SegAcct_Fund_Trans_Credit_MoreThanExpectedValue']
+  };
+  // Transactions: the source's Basic set columns (date, ID, type, debit, credit)
+  const TX = [
+    ['tx1','01/06/2026 00:00','T05817','CSI','','9,900.00'],
+    ['tx2','02/06/2026 00:00','T05818','CSI','','9,900.00']
+  ];
+  const SMR_PARTS = ['Details of the suspicious matter','Details of the people or organisations related to this matter','Transactions related to the matter','Additional details','Details of the reporting entity'];
+  const SUSPICIOUS = [{id:'133', age:40, terror:'–', date:'14/10/2026', status:'Information required', errs:[4,1,2,1,0], review:8}];
+  const CASES = [{id:'131', status:'In progress', assigned:'A. Nguyen', created:'01/09/2026', role:'Initiator', stage:'Investigate'}];
+
+  /* AI insight per alert family, grounded in the record above */
+  /* Evidence per alert family and queue: Escalate has the most risk-raising evidence, Investigate a mixed middle set,
+     Likely false positive a short set that mostly lowers risk. Every item points at data in the Evidence source record. */
+  const since = a => (CUSTOMERS[a.customer] || [,,'2019'])[2];
+  const F = {
+    loanHit:{w:'up',t:'Loan closed off after a large cash payment',d:a=>{ const n = custAlerts(a.customer).filter(x=>x.family==='loan').length;
+      return `SegAcct_Loan_CloseOff scored 90 on this account${n > 1 ? ` and has ${n} open alerts` : ''}.`; },ev:['ra:loan']},
+    spread:{w:'up',t:'Cash spread across related accounts',d:'Cash activity sits across this fund account and two related accounts, all opened on 1 Jan 2022.',ev:['rel-acct-1','rel-acct-2']},
+    under10k:{w:'up',t:'Cash credits just under £10,000',d:'Two cash credits (CSI) of £9,900 on consecutive days, 1 and 2 June.',ev:['tx1','tx2']},
+    expected:{w:'up',t:'Far above the expected amount',d:'Each credit is about 20 times the £500 expected amount for this fund account.',ev:['ov-expected']},
+    fundCash:{w:'up',t:'Cash paid into a fund account',d:'Fund accounts normally receive transfers. Cash deposits into this account type are unusual.',ev:['ov-type']},
+    linkedLoan:{w:'up',t:'Linked loan close-off alerts',d:'Open alerts on this account flag a loan closed off after a large cash payment.',ev:['ra:loan'],
+      when:a=>custAlerts(a.customer).some(x=>x.family==='loan'),
+      alt:{w:'up',t:'Second rule hit on the same credit',d:'SegAcct_Fund_Trans_Credit_MoreThanExpectedValue also scored 60 on this transaction.',ev:['ra-self']}},
+    noPastAlerts:{w:'down',t:'No past alerts',d:'No past rule alerts on this account.',ev:['ra-past']},
+    noHistory:{w:'down',t:'No past alerts or reports',d:'No past rule alerts or suspicious reports on this account.',ev:['ra-past','sr-past']},
+    established:{w:'down',t:'Established account, no past alerts',d:'Account open since 2022 with no past rule alerts.',ev:['ov-opened','ra-past']},
+    longCustomer:{w:'down',t:'Long-standing customer',d:a=>`Customer since ${since(a)}, with no change in how the account is used.`,ev:['pf-since']},
+    noReports:{w:'down',t:'No suspicious reports',d:'No past suspicious reports for this customer.',ev:['sr-past']},
+    relCtx:{w:'ctx',t:'Related accounts opened together',d:'Two related accounts were opened on 1 Jan 2022, the same day as this one. Worth checking how they are used.',ev:['rel-acct-1','rel-acct-2']},
+    caseCtx:{w:'ctx',t:'Already under investigation',d:'Case 131 is in progress at the Investigate stage, with this customer as initiator.',ev:['case-131']},
+    smrCtx:{w:'ctx',t:'Suspicious matter report in progress',d:'SMR 133 needs 8 fields reviewed before it can be approved.',ev:['sr-133']},
+    loanOneOff:{w:'up',t:'Loan closed off after a cash payment',d:'A single cash payment cleared the remaining loan balance.',ev:['ra-self']},
+    cashOneOff:{w:'up',t:'Cash credit above the expected amount',d:'One cash credit of £9,900, above the £500 expected amount.',ev:a=>[a.tx]}
+  };
+  const RULES = {
+    loan:{conf:81,
+      escalate:{summary:a=>`${a.customer}'s loan was closed off soon after a large cash payment, while cash credits were spread across the customer's other accounts. The pattern suggests cash being structured to repay the loan, and an investigation case is already open.`,
+        factors:[F.loanHit, F.spread, F.under10k, F.expected, F.noPastAlerts, F.caseCtx, F.smrCtx]},
+      investigate:{summary:a=>`${a.customer}'s loan was closed off after a cash payment, alongside two cash credits just under £10,000. There's no history of alerts or reports, so it needs a closer look before deciding whether to escalate.`,
+        factors:[F.loanHit, F.under10k, F.noHistory, F.relCtx]},
+      fp:{summary:a=>`${a.customer} closed off their loan with a cash payment. They've been a customer since ${since(a)} with no past alerts or reports, so this looks like a one-off repayment rather than structuring.`,
+        factors:[F.loanOneOff, {...F.longCustomer, when:a=>a.rules.length > 1}, F.noHistory]}},
+    cash:{conf:76,
+      escalate:{summary:a=>`${a.customer} received two cash credits of £9,900 on consecutive days. Each sits just under £10,000 and is nearly 20 times the account's expected amount of £500. A suspicious matter report is already in progress for this customer.`,
+        factors:[F.under10k, F.expected, F.linkedLoan, F.fundCash, F.established, F.smrCtx, F.caseCtx]},
+      investigate:{summary:a=>`${a.customer} received two cash credits of £9,900, well above the expected £500. The account is established with no past alerts, so the activity needs checking against the customer's circumstances.`,
+        factors:[F.under10k, F.expected, F.established, F.relCtx]},
+      fp:{summary:a=>`${a.customer} made a cash credit above the account's expected amount. The account is established with no past alerts or reports, so this is likely a one-off deposit.`,
+        factors:[F.cashOneOff, F.established, F.noReports]}}
+  };
+
+  const BASE = [
+    ['loan','Closing draft','H. Shaw','Today 02:14',3],
+    ['cash','Open','Unassigned','Today 00:13',0],
+    ['loan1','In review','H. Shaw','22 Nov, 23:41',0],
+    ['cash','In review','A. Nguyen','22 Nov, 18:05',0],
+    ['loan','Blocked: customer','C. Rossi','22 Nov, 15:22',0],
+    ['cash','Closing draft','B. Okafor','22 Nov, 11:09',4],
+    ['loan1','In review','D. Patel','21 Nov, 22:47',2],
+    ['cash','Open','H. Shaw','21 Nov, 17:30',0],
+    ['loan','Open','Unassigned','21 Nov, 09:12',0],
+    ['cash','In review','H. Shaw','20 Nov, 20:58',1],
+    ['loan1','Closing draft','A. Nguyen','20 Nov, 14:40',0],
+    ['cash','Open','C. Rossi','20 Nov, 08:03',0]
+  ];
+  const CUSTOMERS = {
+    'Priya Mahotra':['Individual','Medium','March 2019'], 'R Takahashi':['Individual','Low','June 2021'],
+    'Harbourview Trust':['Trust','High','August 2016'], 'Silverline Freight Group':['Business','Medium','May 2018'],
+    'Aroha Property Ltd':['Business','Medium','February 2020'], 'Vanguard Publishing':['Business','Low','October 2015'],
+    'Mere Tawhiri':['Individual','Low','April 2022'], 'Kauri Ridge Holdings':['Business','High','September 2017'],
+    'Daniel Okonkwo':['Individual','Medium','January 2020'], 'Southern Cross Imports':['Business','High','July 2014'],
+    'Lena Novak':['Individual','Low','November 2023'], 'Tui Bay Fisheries':['Business','Medium','March 2012'],
+    'Marcus Chen-Walker':['Individual','Medium','May 2018'], 'Pacific Rim Logistics':['Business','High','February 2019'],
+    'Sofia Alvarez':['Individual','Low','August 2021'], 'Whetu Construction Ltd':['Business','Medium','June 2016'],
+    'James Fitzgerald':['Individual','Low','December 2010'], 'Coastal Bloom Florists':['Business','Low','October 2020']
+  };
+  const NAMES = Object.keys(CUSTOMERS);
+  const created = age => { const m = String(age).match(/^(\d{1,2}) Nov/); return m ? `${m[1].padStart(2,'0')}/11/2026` : '23/11/2026'; };
+  const mk = (seg, id, i, r, name) => { const p = r[0], rules = PATTERN_RULES[p];
+    return {id, seg, pattern:p, family:p.startsWith('loan') ? 'loan' : 'cash', rules, rule:rules[0], customer:name,
+      status:BASE[i%12][1], assigned:BASE[i%12][2], age:BASE[i%12][3], notes:BASE[i%12][4],
+      score:rules.reduce((t, x) => t + RULE_SCORE[x], 0), tx:i % 2 ? 'tx2' : 'tx1'}; };
+  // When the AI analysis ran: a minute after the alert was created
+  const generatedAt = age => { const m = String(age).match(/^(?:(Today)|(\d{1,2}) Nov),? ?(\d{1,2}):(\d{2})/);
+    if (!m) return '23 Nov 2026';
+    const d = m[1] ? 23 : +m[2]; let h = +m[3], mi = +m[4] + 1; if (mi === 60) { mi = 0; h = (h + 1) % 24; }
+    return `${d} Nov 2026, ${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}`; };
+  const ruleLabel = a => a.rule + (a.rules && a.rules.length > 1 ? ` +${a.rules.length - 1}` : '');
+  const ruleShort = a => ruleName(a.rule) + (a.rules && a.rules.length > 1 ? ` +${a.rules.length - 1}` : '');
+  const ALERTS = {
+    escalate: BASE.map((b,i) => mk('escalate', String(929 - i), i, BASE[i%12], NAMES[i%18])),
+    investigate: BASE.slice(0,8).map((b,i) => mk('investigate', String(899 - i), i, BASE[(i+3)%12], NAMES[(i+6)%18])),
+    // Likely false positives lean towards lower-scoring patterns: mostly single-rule loan and cash hits, the odd two-rule loan
+    fp: Array.from({length:72}, (_,i) => mk('fp', String(815 - i*2), i, [['cash','loan1','cash','loan1','loan'][i % 5]], NAMES[(i*5+12)%18]))
+  };
+  const CLOSED = BASE.slice(0,9).map((b,i) => ({
+    id:String(601 + i*7), pattern:b[0], rule:PATTERN_RULES[b[0]][0], customer:NAMES[i%6],
+    outcome:['False positive','No further action','False positive','Escalated'][i%4],
+    seg:['fp','investigate','fp','escalate'][i%4],
+    closedAt:'Today '+String(14-Math.floor(i/2)).padStart(2,'0')+':'+String((107-i*7)%60).padStart(2,'0')
+  }));
+  const PEOPLE = ['Hana Ritchie','Tom Bascand','Mele Fifita','Grace Tuhoe','Liam Okoro','Ana Vaipulu','Josh Kerr','Ruby Tane'];
+  function acct(name){
+    const i = Math.max(0, NAMES.indexOf(name)), c = CUSTOMERS[name] || ['Individual','Medium','March 2019'];
+    const no = String(10014 + i*37);
+    return {no, acctNo:'300-' + no, rel:[['rel-acct-1','100-' + no],['rel-acct-2','200-' + no]], opened:'01/01/2022', ext:`03-1234-00${no}-03`,
+      related: c[0] === 'Individual' ? name : PEOPLE[i % PEOPLE.length]};
+  }
+  function overviewFields(a){
+    const ac = acct(a.customer);
+    return [['ov-acctno','Account number',ac.acctNo],['ov-name','Account name',a.customer],['ov-opened','Opened',ac.opened],['ov-closed','Closed','–'],['ov-status','Status','–'],
+      ['ov-type','Type','Fund'],['ov-benef','Beneficiaries','–'],['ov-branch','Branch','–'],['ov-currency','Currency','GBP'],['ov-ext','External account number',ac.ext],
+      ['ov-expected','Expected amount','500.00'],['ov-primary','Primary account holder',ac.no],['ov-sign','Signatories',ac.no],['ov-swift','SWIFT code','–'],
+      ['ov-dd','Direct debit bank account','–'],['ov-regular','Regular payment','0']];
+  }
+  function evLabel(id, a){
+    const ac = acct(a.customer);
+    const t = TX.find(x => x[0] === id); if (t) return `${t[1]} · ${t[2]} · ${t[3]} · ${t[4] ? 'debit £' + t[4] : 'credit £' + t[5]}`;
+    if (id === 'pf-since') return `Customer since ${since(a)}`;
+    if (id === 'ra:loan') return `Open loan close-off alerts on account ${ac.acctNo}`;
+    if (id === 'ra-past') return 'Past rule alerts: none';
+    if (id === 'ra-self') return `Alert ${a.id} · ${a.rules.join(' + ')}`;
+    if (id === 'sr-past') return 'Past suspicious reports: none';
+    if (id.startsWith('sr-')) { const r = SUSPICIOUS.find(x => 'sr-' + x.id === id); return `Suspicious report ${r.id} · SMR · ${r.status}`; }
+    if (id.startsWith('case-')) { const k = CASES.find(x => 'case-' + x.id === id); return `Associated case ${k.id} · ${k.status} · ${k.stage}`; }
+    const ra = ac.rel.find(x => x[0] === id); if (ra) return `Related account ${ra[1]} · opened ${ac.opened}`;
+    const f = overviewFields(a).find(x => x[0] === id);
+    return f ? `${f[1]}: ${f[2]}` : id;
+  }
+  const OUTCOMES = ['Escalate to case','No further action','False positive','Duplicate alert','Request information from customer','Refer for enhanced due diligence'];
+  const ASSIGNEES = [['You','Assigned to me'],['Unassigned','Unassigned'],['H. Shaw','H. Shaw'],['A. Nguyen','A. Nguyen'],['C. Rossi','C. Rossi'],['B. Okafor','B. Okafor'],['D. Patel','D. Patel']];
+  const STATUSES = ['Open','In review','Closing draft','Blocked: customer'];
+
+  const allAlerts = () => [...ALERTS.escalate, ...ALERTS.investigate, ...ALERTS.fp];
+  const findAlert = id => allAlerts().find(a => a.id === id);
+  const custAlerts = name => allAlerts().filter(a => a.customer === name);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const fmt = n => n.toLocaleString('en-NZ');
+  const lc = s => s.charAt(0).toLowerCase() + s.slice(1);
+
+  function insight(a){
+    const r = RULES[a.family], set = r[a.seg];
+    let conf = r.conf;
+    let factors = set.factors.map(f => f.when && !f.when(a) ? f.alt : f).filter(Boolean)
+      .map(f => ({...f, d: typeof f.d === 'function' ? f.d(a) : f.d, ev: typeof f.ev === 'function' ? f.ev(a) : f.ev}));
+    if (a.seg === 'fp') {
+      conf = 100 - r.conf + 8;
+      const ord = {down:0, ctx:1, up:2};
+      factors = [...factors].sort((x, y) => ord[x.w] - ord[y.w]);
+    } else if (a.seg === 'investigate') conf = Math.max(52, r.conf - 14);
+    return {conf, summary:set.summary(a), factors, rec:SEGS[a.seg].label};
+  }
+  function whyGrouped(a, ins){
+    const up = ins.factors.filter(f => f.w === 'up'), down = ins.factors.filter(f => f.w === 'down');
+    const firstDown = down[0] || ins.factors[ins.factors.length - 1];
+    if (a.seg === 'escalate') return `${up.length} of ${ins.factors.length} factors raise risk, led by ${lc(up[0].t)}.${down.length ? ` ${down[0].t} is not enough to offset them.` : ''}`;
+    if (a.seg === 'investigate') return `Signals are mixed: ${up.length} factor${up.length===1?' raises':'s raise'} risk and ${down.length} lower${down.length===1?'s':''} it. ${up[0].t} needs weighing against ${lc(firstDown.t)}.`;
+    return `${firstDown.t} explains most of the flagged activity, so the risk-raising factors carry less weight.`;
+  }
+
+  /* ================= State ================= */
+  const PANELS = ['queue','detail','evidence'];
+  const EXPAND = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M8.5 4.5v15M12.5 9.5 15 12l-2.5 2.5"/></svg>';
+  const RAIL_NAME = {queue:'Alert queue', detail:'Alert detail', evidence:'Evidence source'};
+  PANELS.forEach(p => document.getElementById('p-' + p).insertAdjacentHTML('beforeend',
+    `<button class="rail-strip" type="button" data-rstrip="${p}">${EXPAND}<span class="rail-label">${RAIL_NAME[p]}</span><span class="dot" aria-hidden="true"></span></button>`));
+  const NAME = {queue:'Alert queue', detail:'Alert detail', evidence:'Evidence source', nav:'Navigation'};
+  const SHORT = {queue:'Queue', detail:'Detail', evidence:'Evidence'};
+  const MIN = {queue:320, detail:360, evidence:360};
+  const DIV = 9, RAIL = 40, NAV_RAIL = 64, NAV_FULL = 200, MOBILE = 760, PULL = 72, FOOT = 68;
+  const STORE = 'ai-triage-panels-v3';
+
+  const S = {
+    navPref:'rail', selected:null, evidence:null,
+    collapsed:{queue:false, detail:false, evidence:false},
+    maximised:null, pinned:null, layouts:{}, navOpen:false,
+    seg:'escalate', sort:{key:'score', dir:'desc'}, colMenu:null,
+    added:new Set(), summaryAdded:false, dispo:null, draft:'', draftDirty:false, approved:null,
+    cotOpen:false, cotSteps:new Set(), closing:null, busy:false,
+    detailFor:null, evKey:null, needEvScroll:false, recSec:'overview'
+  };
+  let last = null, prevAuto = [], firstRender = true, drag = null, toastTimer = 0, resizeTimer = 0;
+
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if (s) { if (s.navPref) S.navPref = s.navPref; if (s.layouts) S.layouts = s.layouts; }
+  } catch (e) {}
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify({navPref:S.navPref, layouts:S.layouts})); } catch (e) {} };
+
+  const $ = s => document.querySelector(s);
+  const app = $('#app'), ws = $('#ws'), nav = $('#nav'), toastEl = $('#toast');
+  const qbody = $('#qbody'), dbody = $('#dbody'), ebody = $('#ebody'), evTitle = $('#evTitle');
+  const footer = $('#footer'), fhint = $('#fhint'), saveBtn = $('#saveBtn'), closeBtn = $('#closeBtn'), nextBtn = $('#nextBtn');
+  const navToggle = $('#navToggle'), helpBtn = $('#helpBtn'), help = $('#help');
+  const panelEl = {queue:$('#p-queue'), detail:$('#p-detail'), evidence:$('#p-evidence')};
+  const d1 = $('#d1'), d2 = $('#d2');
+
+  /* ================= Queue panel ================= */
+  const COLS = [['cb','',4],['id','Alert',1],['score','Score',3],['rule','Rule',2],['customer','Customer',1],['status','Status',2],['assigned','Assigned',3],['age','Age',3],['notes','Notes',4]];
+  const COLNAME = Object.fromEntries(COLS.map(c => [c[0], c[1]]));
+  const ageKey = s => { s = String(s); if (/^(Just now|Today)$/.test(s)) return 23*1440+1439;
+    const t = s.match(/(\d{1,2}):(\d{2})/), day = s.startsWith('Today') ? 23 : parseInt(s, 10) || 0;
+    return day*1440 + (t ? (+t[1])*60 + (+t[2]) : 0); };
+  function sortList(list){
+    if (!S.sort) return list;
+    const {key, dir} = S.sort;
+    const v = a => key === 'age' ? -ageKey(a.age) : key === 'notes' ? (a.notes || 0) : key === 'score' ? a.score : key === 'rule' ? ruleShort(a).toLowerCase() : String(a[key]).toLowerCase();
+    return [...list].sort((x, y) => { const p = v(x), q = v(y), c = p < q ? -1 : p > q ? 1 : 0; return dir === 'asc' ? c : -c; });
+  }
+
+  const GROUPS = () => [['escalate','Escalate','Escalate',ALERTS.escalate.length],['investigate','Investigate','Investigate',ALERTS.investigate.length],['fp','Likely false positive','Likely FP',ALERTS.fp.length],['closed','Closed','Closed',CLOSED.length]];
+  function renderHeaderProgress(){
+    const closed = CLOSED.length, open = ALERTS.escalate.length + ALERTS.investigate.length + ALERTS.fp.length, total = closed + open;
+    const pct = total ? Math.round(closed / total * 100) : 100;
+    $('#hprog').innerHTML = `<span class="hp-pct" aria-hidden="true">${pct}%</span><div class="hp-bar" role="progressbar" aria-label="Shift progress" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${closed}" aria-valuetext="${fmt(closed)} closed, ${fmt(open)} open"><span class="hp-fill" style="width:${pct}%"></span></div>
+      <span class="hp-txt"><button class="hp-link" type="button" data-action="show-closed" aria-pressed="${S.seg === 'closed'}" title="Show alerts closed this shift"><b>${fmt(closed)}</b> closed</button><span aria-hidden="true"> · </span><button class="hp-link" type="button" data-action="show-open" aria-pressed="${S.seg !== 'closed'}" title="Show open alerts"><b>${fmt(open)}</b> open</button></span>`;
+  }
+  function chipsHTML(){
+    return `<div class="qfilter"><div class="plegend" role="group" aria-label="Show alerts by group">${GROUPS().filter(([k]) => k !== 'closed').map(([k,l,,n]) => `<button class="pleg" type="button" data-action="seg" data-seg="${k}" aria-pressed="${S.seg===k}"><span class="sw ps-${k}" aria-hidden="true"></span>${l} <b>${fmt(n)}</b></button>`).join('')}</div></div>`;
+  }
+  function emptyHTML(text){
+    return `<div class="empty-alerts" role="status">
+      <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#8C8C80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M7 41l8-22 14 14z"/><path d="M11 30l7 7M13 24l11 11"/><path d="M26 7c1 4-3 6-2 10"/><path d="M33 23c3-2 6-2 9 0"/><path d="M30 16l4-4"/>
+        <circle cx="39" cy="11" r="1.6" fill="#8C8C80" stroke="none"/><circle cx="19" cy="9" r="1.6" fill="#8C8C80" stroke="none"/><circle cx="41" cy="32" r="1.6" fill="#8C8C80" stroke="none"/>
+      </svg><p>${esc(text)}</p></div>`;
+  }
+  function thHTML([k, l, tier]){
+    if (k === 'cb') return `<th class="t${tier}" style="width:40px"><span class="cb" aria-hidden="true"></span></th>`;
+    const s = S.sort && S.sort.key === k ? S.sort.dir : null;
+    return `<th class="th-m t${tier}${s ? ' sorted' : ''}" data-key="${k}"${s ? ` aria-sort="${s==='asc'?'ascending':'descending'}"` : ''}><span class="th-in"><span>${l}</span>${s ? `<span class="th-sort" aria-hidden="true">${s==='asc'?'↑':'↓'}</span>` : ''}<button class="th-btn" type="button" data-action="col-menu" data-key="${k}" aria-label="${l} column options" aria-haspopup="menu" aria-expanded="false">${HAMB}</button></span></th>`;
+  }
+  const sk = k => S.sort && S.sort.key === k ? ' sorted' : '';
+  function tableHTML(){
+    const list = sortList(ALERTS[S.seg]);
+    if (!list.length) return emptyHTML(SEGS[S.seg].label + ': no open alerts');
+    const rows = list.map(a => {
+      const sel = S.selected && S.selected.id === a.id, closing = S.closing && S.closing.id === a.id;
+      return `<tr class="row${sel?' selected':''}${closing?' closing':''}" data-action="row" data-id="${a.id}">
+        <td class="t4"><span class="cb" aria-hidden="true"></span></td>
+        <td class="t1 c-id${sk('id')}"><button class="id-btn" type="button" data-action="row" data-id="${a.id}"${sel?' aria-current="true"':''}>${a.id}</button></td>
+        <td class="t3${sk('score')}">${a.score}</td>
+        <td class="t2 wrap${sk('rule')}" title="${esc(a.rules.join(' + '))}">${esc(ruleShort(a))}</td>
+        <td class="t1 wrap${sk('customer')}">${esc(a.customer)}</td>
+        <td class="t2${sk('status')}">${closing ? `<span class="status done">✓ ${S.closing.label}</span>` : `<span class="status">${esc(a.status)}</span>`}</td>
+        <td class="t3${sk('assigned')}">${esc(a.assigned)}</td>
+        <td class="t3${sk('age')}">${esc(a.age)}</td>
+        <td class="t4${sk('notes')}">${a.notes ? `<span aria-label="${a.notes} notes">▭ ${a.notes}</span>` : ''}</td>
+      </tr>`;
+    }).join('');
+    return `<div class="table-box"><table aria-label="${esc(SEGS[S.seg].label)} alerts">
+      <thead><tr>${COLS.map(thHTML).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+  function closedHTML(){
+    if (!CLOSED.length) return `<div class="empty-note">You haven’t closed any alerts this shift yet.</div>`;
+    return `<div class="table-box"><table aria-label="Closed alerts">
+      <thead><tr><th class="t1">Alert</th><th class="t3">Rule</th><th class="t2">Customer</th><th class="t1">Outcome</th><th class="t3">Closed</th><th class="t1"><span class="sr">Actions</span></th></tr></thead>
+      <tbody>${CLOSED.map(c => `<tr>
+        <td class="t1" style="color:var(--text)">${c.id}</td><td class="t3" title="${esc(c.rule)}">${esc(ruleName(c.rule))}</td><td class="t2">${esc(c.customer)}</td>
+        <td class="t1"><span class="status">${esc(c.outcome)}</span></td><td class="t3">${c.closedAt}</td>
+        <td class="t1" style="text-align:right"><button class="link-btn" type="button" data-action="reopen" data-id="${c.id}">Reopen</button></td>
+      </tr>`).join('')}</tbody></table></div>`;
+  }
+  function renderQueue(){
+    const st = qbody.scrollTop;
+    qbody.innerHTML = chipsHTML() + `<div class="q-table">${S.seg === 'closed' ? `<div class="q-closed-h"><h2>Closed this shift</h2><span class="muted small">${CLOSED.length}</span></div>` + closedHTML() : tableHTML()}</div>`;
+    renderHeaderProgress();
+    qbody.scrollTop = st;
+  }
+
+  /* ================= Detail panel ================= */
+  function cotHTML(a, ins){
+    const n = w => ins.factors.filter(f => f.w === w).length, up = n('up'), down = n('down'), ctx = n('ctx');
+    const UPW = [.36,.28,.17], mult = {escalate:[1,1], investigate:[.6,1], fp:[.3,1.5]}[a.seg];
+    let u = 0;
+    const wts = ins.factors.map(f => f.w === 'up' ? (UPW[u++] || .12) * mult[0] : f.w === 'down' ? -.09 * mult[1] : 0);
+    const score = wts.reduce((s, x) => s + x, 0);
+    const fw = x => (x > 0 ? '+' : x < 0 ? '−' : '±') + Math.abs(x).toFixed(2);
+    const src = id => evLabel(id, a);
+    const steps = [
+      {t:'Loaded alert context', d:[`<code>alert=${a.id}</code> <code>rules=${esc(a.rules.join(' + '))}</code> <code>score=${a.score}</code>`,
+        `Fetched account ${acct(a.customer).acctNo} for ${esc(a.customer)}: overview, related customers and accounts, transactions, rule alerts, suspicious reports and cases.`]},
+      ...ins.factors.map((f, i) => ({t:`Evaluated: ${lc(f.t)}`, d:[esc(f.d),
+        `Signals checked:<ul>${f.ev.map(id => `<li><code>${id}</code> ${esc(src(id))}</li>`).join('')}</ul>`,
+        `Effect: ${KIND[f.w].toLowerCase()} · weight <code>${fw(wts[i])}</code>`]})),
+      {t:'Aggregated evidence', d:[`<code>risk_score = Σ weights = ${score.toFixed(2)}</code>`,
+        `${up} raise risk · ${down} lower${down===1?'s':''} risk · ${ctx} context only`, esc(whyGrouped(a, ins))]},
+      {t:`Assigned queue: ${ins.rec}`, d:[`Bands: <code>escalate ≥ 0.45</code> <code>investigate 0.25–0.45</code> <code>likely FP &lt; 0.25</code>`,
+        `Score ${score.toFixed(2)} falls in ${esc(ins.rec)}.`]}
+    ];
+    return `<div class="cot${S.cotOpen?' open':''}">
+      <button class="cot-h" type="button" data-action="cot" aria-expanded="${S.cotOpen}">${BRAIN}<span class="cot-label">AI reasoning</span><span class="cot-n">· ${steps.length} steps · Generated ${generatedAt(a.age)}</span>${CHEV}</button>
+      <div class="cot-body"><div class="cot-inner"><ol class="cot-list">${steps.map((s, i) => `<li class="${S.cotSteps.has(i)?'open':''}">
+        <button class="cot-step" type="button" data-action="cot-step" data-i="${i}" aria-expanded="${S.cotSteps.has(i)}"><span class="cot-num">${i+1}.</span><span class="cot-t">${esc(s.t)}</span>${CHEV}</button>
+        <div class="cot-body"><div class="cot-inner"><div class="cot-d">${s.d.map(l => `<div class="cot-l">${l}</div>`).join('')}</div></div></div>
+      </li>`).join('')}</ol></div></div>
+    </div>`;
+  }
+  function detailHTML(a){
+    const ins = insight(a), count = S.added.size + (S.summaryAdded ? 1 : 0);
+    if (!S.draft && !S.draftDirty) S.draft = `<p>Alert ${a.id}, ${esc(a.rule)}, ${esc(a.customer)}.</p>`;
+    return `
+    <div class="d-head">
+      <div class="d-id">Alert ${a.id} · Score ${a.score} · ${esc(SEGS[a.seg].label)}</div>
+      <h2 id="dTitle" tabindex="-1">${esc(ruleName(a.rule))}${a.rules.length > 1 ? ` <span class="k-chip" title="${esc(a.rules.slice(1).map(ruleName).join(', '))}">+${a.rules.length - 1} rule</span>` : ''}</h2>
+      <p class="d-desc">${USE_SYSTEM_RULE_NAMES ? '' : `<span class="d-sys">${esc(a.rules.join(' + '))}.</span> `}${a.rules.map(r => RULE_DESC[r]).join('. ')}.</p>
+      <div class="p-meta"><button class="ent-link" type="button" data-action="open-record" aria-pressed="${S.evidence===-1}" title="Open full customer details">${esc(a.customer)}</button><span>${esc(a.age)}</span>
+        <span class="p-tags">
+          <label class="sr" for="tag-status">Status</label>
+          <select class="tag-sel" id="tag-status" data-field="status">${STATUSES.map(s => `<option value="${s}"${a.status===s?' selected':''}>${s}</option>`).join('')}</select>
+          <label class="sr" for="tag-assign">Assignment</label>
+          <select class="tag-sel${a.assigned==='You'?' mine':''}" id="tag-assign" data-field="assigned">${ASSIGNEES.map(([v,l]) => `<option value="${v}"${a.assigned===v?' selected':''}>${l}</option>`).join('')}</select>
+        </span></div>
+    </div>
+    <section class="p-sec" aria-labelledby="s1">
+      <div class="p-sec-h"><h3 id="s1">Summary</h3></div>
+      <div class="rec-card">
+        <div class="rec" style="margin-bottom:8px"><span class="rec-chip"><svg class="spark${S.sparkFor !== a.id ? ' in' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path class="s-big" d="M10 2c.5 4.6 3 7.1 7.6 7.6-4.6.5-7.1 3-7.6 7.6-.5-4.6-3-7.1-7.6-7.6C7 9.1 9.5 6.6 10 2z"/><path class="s-small" d="M18.5 14c.25 2 1.25 3 3.25 3.25-2 .25-3 1.25-3.25 3.25-.25-2-1.25-3-3.25-3.25 2-.25 3-1.25 3.25-3.25z"/></svg>${ins.rec}</span></div>
+        <p style="margin:0">${esc(whyGrouped(a, ins))}</p>
+      </div>
+      ${S.summaryAdded
+        ? `<p class="f-added">${TICK}Added to closing notes</p>`
+        : `<p style="margin:0">${esc(ins.summary)}</p>
+      <div class="f-foot" style="margin-top:10px;justify-content:flex-end">
+        <button class="add-btn" type="button" data-action="add-summary" aria-pressed="false">Add to notes</button>
+      </div>`}
+    </section>
+    <section class="p-sec" aria-labelledby="s2">
+      <div class="p-sec-h"><h3 id="s2">Evidence</h3>
+        <span class="small muted">${S.added.size}/${ins.factors.length} added to closing notes${S.added.size < ins.factors.length ? ` · <button class="link-btn" type="button" style="font-size:12px" data-action="add-all">Add all</button>` : ''}</span></div>
+      <div class="f-grid">${ins.factors.map((f, i) => {
+        const showing = S.evidence === i, added = S.added.has(i);
+        const tipAdd = added ? 'Added to closing notes' : 'Add to notes';
+        return `<div class="factor${showing?' showing':''}${added?' added':''}">
+          <div class="f-top">${kindChip(f.w)}<span class="f-acts">
+            <button class="ic-btn src-link" type="button" data-action="evidence" data-i="${i}" aria-pressed="${showing}" aria-label="${showing ? 'Showing source' : 'View source'}: ${esc(f.t)}" data-tip="${showing ? 'Showing source' : 'View source'}">${EYE}</button>
+            <button class="ic-btn add-ic" type="button" data-action="add-factor" data-i="${i}" aria-disabled="${added}" aria-label="${tipAdd}: ${esc(f.t)}" data-tip="${tipAdd}">${PLUS}</button>
+          </span></div>
+          <div class="f-title">${esc(f.t)}</div>
+          <p class="f-desc">${esc(f.d)}</p>
+          ${added ? `<p class="f-added">${TICK}Added to closing notes</p>` : ''}
+        </div>`; }).join('')}</div>
+      ${cotHTML(a, ins)}
+    </section>
+    <div class="p-spacer" aria-hidden="true"></div>
+    <div class="notes-dock" id="notes-dock" data-action="go-notes"><h3 id="s3">Closing notes</h3><span class="small muted">${count ? count + ' added' : ''}</span></div>
+    <section class="p-sec" id="close-sec" aria-labelledby="s3">
+      <fieldset><legend><label for="dispo">Outcome <span aria-hidden="true">*</span></label></legend>
+        <div class="sel-wrap"><select id="dispo" required aria-required="true">
+          ${S.dispo ? '' : '<option value="" selected disabled>Choose an outcome</option>'}
+          ${OUTCOMES.map(d => `<option value="${d}"${S.dispo===d?' selected':''}>${d}</option>`).join('')}
+        </select></div>
+      </fieldset>
+      <div class="draft-h"><span class="draft-lbl" id="draft-label">Closing narrative</span>
+        <span class="small muted">Add evidence above, or write your own</span></div>
+      <div class="note-box">
+        <div id="draft" class="draft-ed" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="draft-label" data-placeholder="Add evidence or the summary, or write your own notes.">${S.draft}</div>
+        <div class="note-tools" role="toolbar" aria-label="Formatting">
+          <button type="button" data-cmd="bold" aria-label="Bold"><b>B</b></button>
+          <button type="button" data-cmd="italic" aria-label="Italic"><i style="font-family:Georgia,serif">I</i></button>
+          <button type="button" data-cmd="underline" aria-label="Underline"><u>U</u></button>
+          <span class="tsep" aria-hidden="true"></span>
+          <button type="button" data-cmd="insertUnorderedList" aria-label="Bulleted list"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="2" cy="3.5" r=".9" fill="currentColor" stroke="none"/><circle cx="2" cy="7" r=".9" fill="currentColor" stroke="none"/><circle cx="2" cy="10.5" r=".9" fill="currentColor" stroke="none"/><path d="M5 3.5h8M5 7h8M5 10.5h8"/></svg></button>
+          <button type="button" data-cmd="insertOrderedList" aria-label="Numbered list"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1.5 2.5h1v3M1.5 5.5h2M5 3.5h8M5 7h8M5 10.5h8"/></svg></button>
+          <span class="tsep" aria-hidden="true"></span>
+          <button type="button" data-cmd="createLink" aria-label="Insert link"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M6 8a2.5 2.5 0 0 0 3.5 0l2-2a2.5 2.5 0 0 0-3.5-3.5L7 3.5"/><path d="M8 6a2.5 2.5 0 0 0-3.5 0l-2 2a2.5 2.5 0 0 0 3.5 3.5L7 10.5"/></svg></button>
+        </div>
+      </div>
+      ${REQUIRE_APPROVAL ? `
+      <div class="approve">
+        <label><input type="checkbox" id="approved" aria-describedby="approve-note"${S.approved ? ' checked' : ''}> Reviewed and approved</label>
+        ${S.approved ? `<span class="stamp">Sam · ${S.approved}</span>` : ''}
+        <p class="approve-note" id="approve-note">By checking this box you confirm you have reviewed the evidence and closing notes, and that this outcome reflects your own judgement, not only the AI recommendation.</p>
+      </div>` : ''}
+    </section>`;
+  }
+  function renderDetail(){
+    const a = S.selected;
+    if (!a) { if (!S.busy) { dbody.innerHTML = ''; S.detailFor = null; } return; }
+    const same = S.detailFor === a.id, st = dbody.scrollTop;
+    dbody.innerHTML = detailHTML(a);
+    S.sparkFor = a.id;
+    dbody.scrollTop = same ? st : 0;
+    S.detailFor = a.id;
+  }
+
+  /* ================= Evidence panel ================= */
+  const SECTIONS = [['overview','Overview'],['transactions','Transactions'],['related','Related'],['alerts','Rule alerts'],['suspicious','Suspicious reports'],['cases','Cases']];
+  const WARN = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2 14.5 13.5h-13z"/><path d="M8 6.5v3.2M8 11.6v.1"/></svg>';
+  const EXT = '<svg class="ext" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5H2.5v7h7V7"/><path d="M7 2.5h2.5V5M9.5 2.5 5.5 6.5"/></svg>';
+  function recordHTML(a, f){
+    const ids = new Set(f ? f.ev : []), on = id => ids.has(id);
+    const c = CUSTOMERS[a.customer] || ['Customer','Medium','2019'];
+    const ac = acct(a.customer), alerts = custAlerts(a.customer);
+    const prof = [['pf-since','Customer since',c[2]],['pf-risk','Risk rating',c[1]],['pf-turn','Expected amount','£500'],['pf-country','Country of residence','United Kingdom'],['pf-prior','Alerts in last 12 months',String(alerts.length)]];
+    const fld = ([id,k,v]) => `<div class="fld${on(id)?' hl':''}" data-ev="${on(id)}"><div class="k">${k}</div><div class="v">${esc(v)}</div></div>`;
+    const kv = ([id,k,v]) => `<div class="kv-row${on(id)?' hl':''}" data-ev="${on(id)}"><span class="k">${k}</span><span class="v">${esc(v)}</span></div>`;
+    // Read-only record: flat tables in the alert queue's style, with links out to the full source
+    const out = (label, src) => `<button class="src-out" type="button" data-action="source" data-src="${esc(src)}">${label}${EXT}</button>`;
+    const idLink = (label, src) => `<button class="id-btn" type="button" data-action="source" data-src="${esc(src)}" title="Open ${esc(src)}">${esc(label)}</button>`;
+    const row = (hit, cells) => `<tr${hit ? ' class="hl-row"' : ''} data-ev="${!!hit}">${cells.map(([v, cls]) => `<td${cls ? ` class="${cls}"` : ''}>${v}</td>`).join('')}</tr>`;
+    const tbl = (label, cols, rows) => `<div class="table-box"><table class="r-tbl" aria-label="${label}"><thead><tr>${cols.map(([l, cls]) => `<th${cls ? ` class="${cls}"` : ''}>${l}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+    const none = (title, id) => `<p class="r-none${id && on(id) ? ' hl' : ''}"${id ? ` data-ev="${on(id)}"` : ''}><span class="r-none-k">${title}</span>None</p>`;
+    const sub = (title, body) => `<div class="rs-sub"><h4 class="rs-subh">${title}</h4>${body}</div>`;
+    const sec = (key, title, link, body) => `<section class="rs" id="rs-${key}" data-sec="${key}" aria-labelledby="rsh-${key}"><div class="rs-head"><h3 class="rs-h" id="rsh-${key}">${title}</h3>${link}</div>${body}</section>`;
+    const st = t => `<span class="status">${esc(t)}</span>`;
+
+    // Open reports and cases sit with customers who have an escalated alert
+    const hasEsc = alerts.some(x => x.seg === 'escalate'), srList = hasEsc ? SUSPICIOUS : [], caseList = hasEsc ? CASES : [];
+    const txTbl = tbl('Transactions', [['Date'],['Transaction ID'],['Type','e3'],['Debit','amt e2'],['Credit','amt']],
+      TX.map(t => row(on(t[0]), [[t[1].slice(0,10)], [idLink(t[2], 'Transaction ' + t[2])], [t[3],'e3'], [t[4] || '–','amt e2'], [t[5] || '–','amt']])).join(''));
+    const custTbl = tbl('Related customers', [['Customer'],['Customer no.'],['Status','e2']],
+      row(on('rel-cust'), [[idLink(ac.related, 'Customer ' + ac.no)], [ac.no], ['Active','e2']]));
+    const acctTbl = tbl('Related accounts', [['Account no.'],['Account name','e3'],['Opened'],['Closed','e2']],
+      ac.rel.map(([id, no]) => row(on(id), [[idLink(no, 'Account ' + no)], [esc(a.customer),'e3 wrap'], [ac.opened], ['–','e2']])).join(''));
+    const raTbl = tbl('Open rule alerts', [['Alert'],['Score','e3'],['Rule'],['Status','e2'],['Assigned','e3'],['Created','e2']],
+      alerts.map(x => {
+        const cur = x.id === a.id, hit = on('ra-' + x.id) || (on('ra-self') && cur) || (on('ra:loan') && x.family === 'loan');
+        const idc = cur ? `<b class="r-cur">${x.id}</b> <span class="k-chip">This alert</span>` : `<button class="id-btn" type="button" data-action="row" data-id="${x.id}" title="Open alert ${x.id} in triage">${x.id}</button>`;
+        return row(hit, [[idc], [x.score,'e3'], [`<span title="${esc(x.rules.join(' + '))}">${esc(ruleShort(x))}</span>`,'wrap'], [st(x.status),'e2'], [esc(x.assigned),'e3'], [created(x.age),'e2']]);
+      }).join(''));
+    const srTbl = tbl('Open suspicious reports', [['Report'],['Type','e2'],['Status'],['To review'],['Age','e3'],['Date of suspicion','e2']],
+      srList.map(r => row(on('sr-' + r.id), [[idLink(r.id, 'Suspicious report ' + r.id)], ['SMR','e2'], [st(r.status)], [`<span class="rp-due">${r.review} fields</span>`], [`<span class="age">${r.age} days</span>`,'e3'], [r.date,'e2']])).join(''));
+    const caseTbl = tbl('Associated cases', [['Case'],['Status'],['Stage','e2'],['Role','e3'],['Assigned','e3'],['Created','e2']],
+      caseList.map(k => row(on('case-' + k.id), [[idLink(k.id, 'Case ' + k.id)], [st(k.status)], [k.stage,'e2'], [k.role,'e3'], [k.assigned,'e3'], [k.created,'e2']])).join(''));
+
+    const counts = {alerts:alerts.length, suspicious:srList.length, cases:caseList.length};
+    const body = [
+      sec('overview', 'Overview', out('Open account', 'Account ' + ac.acctNo), `<div class="kv">${overviewFields(a).map(kv).join('')}</div>`),
+      sec('transactions', 'Transactions', out('All transactions', 'Transactions for ' + ac.acctNo),
+        `<p class="r-meta">${TX.length} transactions · Basic set · 01/05/2026 to 23/11/2026</p>${txTbl}`),
+      sec('related', 'Related', out('Related entities', 'Related entities for ' + a.customer), sub('Customers', custTbl) + sub('Accounts', acctTbl)),
+      sec('alerts', 'Rule alerts', out('All alerts', 'Rule alerts for ' + ac.acctNo),
+        sub('Open', alerts.length ? raTbl : none('Open rule alerts')) + none('Past rule alerts', 'ra-past')),
+      sec('suspicious', 'Suspicious reports', out('All reports', 'Suspicious reports for ' + ac.acctNo),
+        (srList.length ? sub('Open', srTbl) : none('Open suspicious reports')) + none('Past suspicious reports', 'sr-past')),
+      sec('cases', 'Cases', out('All cases', 'Cases for ' + a.customer),
+        none('Open cases') + (caseList.length ? sub('Associated', caseTbl) : none('Associated cases')) + none('Past cases'))
+    ].join('');
+    return `
+    <div class="rec-top">
+      ${f ? `<div class="ev-intro"><span class="mark" aria-hidden="true"></span><span><b>${esc(f.t)}</b><span class="ev-sub">${kindChip(f.w)} · Highlighted in the record below</span></span></div>` : ''}
+      <h2 class="rec-name">${esc(a.customer)}</h2>
+      <p class="muted" style="margin:0 0 24px">${c[0]} · Account ${ac.acctNo} · Customer since ${c[2]} · ${alerts.length} open alert${alerts.length === 1 ? '' : 's'}</p>
+      <div class="record">
+        <p class="section-label">Customer stats</p>
+        <div class="stat-grid">${[['Risk score',[78,52,64]],['Alert history',[60,84,45]],['Transaction volume',[88,66,50]]].map(([t,w]) => `<div class="block-card"><span class="t">${t}</span>${w.map(x => `<div class="bar" style="width:${x}%"></div>`).join('')}</div>`).join('')}</div>
+        <h3>Profile</h3>
+        <div class="rec-grid" style="margin-bottom:0">${prof.map(fld).join('')}</div>
+      </div>
+    </div>
+    <nav class="rnav" aria-label="Record sections">${SECTIONS.map(([k,l]) => `<button type="button" class="rtab" data-action="rnav" data-sec="${k}"${k === S.recSec ? ' aria-current="true"' : ''}>${l}${counts[k] != null ? `<span class="badge" aria-label="${counts[k]} open">${counts[k]}</span>` : ''}</button>`).join('')}</nav>
+    <div class="record">${body}</div>`;
+  }
+  function renderEvidence(){
+    const a = S.selected, on = a && S.evidence !== null;
+    if (!on) { evTitle.textContent = NAME.evidence; ebody.innerHTML = ''; S.evKey = null; return; }
+    const f = S.evidence === -1 ? null : insight(a).factors[S.evidence];
+    evTitle.textContent = NAME.evidence;
+    const key = a.id + '|' + S.evidence, st = ebody.scrollTop;
+    if (key !== S.evKey) S.recSec = 'overview';
+    ebody.innerHTML = recordHTML(a, f);
+    if (key === S.evKey) ebody.scrollTop = st;
+    else { S.evKey = key; ebody.scrollTop = 0; S.needEvScroll = !!f; }
+  }
+  /* Long-scroll record: sticky section nav that follows the scroll */
+  let spyLock = 0;
+  const recNav = () => ebody.querySelector('.rnav');
+  function sizeSpacer(){
+    // The record scrolls only to its own content depth: no trailing spacer
+  }
+  function setRecSec(k){
+    const nav = recNav(); if (!nav) return;
+    S.recSec = k;
+    nav.querySelectorAll('.rtab').forEach(b => b.dataset.sec === k ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
+    const t = nav.querySelector(`.rtab[data-sec="${k}"]`);
+    if (t && (t.offsetLeft < nav.scrollLeft || t.offsetLeft + t.offsetWidth > nav.scrollLeft + nav.clientWidth))
+      nav.scrollTo({left: Math.max(0, t.offsetLeft - 24), behavior:'smooth'});
+  }
+  function spy(){
+    const nav = recNav(); if (!nav || Date.now() < spyLock) return;
+    const line = ebody.scrollTop + nav.offsetHeight + 24;
+    let cur = SECTIONS[0][0];
+    ebody.querySelectorAll('.rs').forEach(sct => { if (sct.offsetTop <= line) cur = sct.dataset.sec; });
+    // At the bottom, the last section is the one in view even though its heading can't reach the nav
+    if (ebody.scrollTop > 0 && ebody.scrollTop + ebody.clientHeight >= ebody.scrollHeight - 4) cur = SECTIONS[SECTIONS.length - 1][0];
+    if (cur !== S.recSec) setRecSec(cur);
+  }
+  function goSection(k){
+    const sct = ebody.querySelector('#rs-' + k), nav = recNav(); if (!sct || !nav) return;
+    spyLock = Date.now() + 2000; setRecSec(k);
+    ebody.scrollTo({top: sct.offsetTop - nav.offsetHeight, behavior:'smooth'});
+  }
+  function scrollToEvidence(){
+    const first = ebody.querySelector('[data-ev="true"]'), nav = recNav();
+    if (!first || !nav) return;
+    sizeSpacer();
+    // Line the evidence up with the selected factor card in Alert detail, so the eye travels straight across
+    const eb = ebody.getBoundingClientRect(), stuck = eb.top + nav.offsetHeight + 16;
+    const card = dbody.querySelector('.factor.showing');
+    let anchor = card ? card.getBoundingClientRect().top : stuck;
+    anchor = Math.min(Math.max(anchor, stuck), eb.bottom - 120);
+    const top = ebody.scrollTop + first.getBoundingClientRect().top - anchor;
+    ebody.scrollTo({top: Math.max(0, Math.min(top, ebody.scrollHeight - ebody.clientHeight)), behavior:'smooth'});
+  }
+  ebody.addEventListener('scroll', () => requestAnimationFrame(spy), {passive:true});
+  ebody.addEventListener('scrollend', () => { if (spyLock) { spyLock = 0; return; } spy(); });
+
+  /* ================= Footer ================= */
+  let wasReady = false;
+  function shine(){
+    [closeBtn, nextBtn].forEach(b => { b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); });
+  }
+  [closeBtn, nextBtn].forEach(b => b.addEventListener('animationend', e => { if (e.animationName === 'ctaPulse') b.classList.remove('go'); }));
+  function renderFooter(){
+    const esc8 = S.dispo === 'Escalate to case';
+    const ready = !!(S.selected && S.dispo && approvedOk() && !S.busy);
+    if (ready && !wasReady) requestAnimationFrame(shine);
+    wasReady = ready;
+    closeBtn.disabled = nextBtn.disabled = !S.selected || S.busy;
+    closeBtn.setAttribute('aria-disabled', String(!ready)); nextBtn.setAttribute('aria-disabled', String(!ready));
+    saveBtn.disabled = !S.selected || S.busy;
+    closeBtn.textContent = esc8 ? 'Escalate' : 'Close';
+    nextBtn.textContent = esc8 ? 'Escalate & next' : 'Close & next';
+    fhint.textContent = !S.selected || S.busy || ready ? ''
+      : !REQUIRE_APPROVAL ? 'Choose an outcome to close'
+      : !S.dispo && !S.approved ? 'Needs an outcome and approval'
+      : !S.dispo ? 'Choose an outcome to close' : 'Tick Reviewed and approved to close';
+  }
+
+  /* ================= Layout engine ================= */
+  const isVisible = p => p === 'queue' || (p === 'detail' && !!S.selected) || (p === 'evidence' && !!S.selected && S.evidence !== null);
+  const keeps = (m, p) => p === m || (m === 'detail' && p === 'evidence');
+  function defaults(open){
+    const key = open.map(p => p[0]).join('');
+    if (key === 'qd') return {queue:.58, detail:.42};
+    if (key === 'qde') return {queue:.28, detail:.38, evidence:.34};
+    const w = {}; open.forEach(p => w[p] = 1 / open.length); return w;
+  }
+  function normalise(w, open){
+    const o = {}; let s = 0;
+    open.forEach(p => { o[p] = w[p] > 0 ? w[p] : 1 / open.length; s += o[p]; });
+    open.forEach(p => o[p] /= s); return o;
+  }
+  function fit(open, w, total){
+    const px = {}; let free = [...open], fixed = 0, changed = true;
+    while (changed && free.length) {
+      changed = false;
+      const sw = free.reduce((a, p) => a + w[p], 0), rem = total - fixed;
+      free.forEach(p => px[p] = w[p] / sw * rem);
+      for (const p of free) {
+        if (px[p] < MIN[p]) { px[p] = MIN[p]; fixed += MIN[p]; free = free.filter(x => x !== p); changed = true; break; }
+      }
+    }
+    return px;
+  }
+  function solve(vw){
+    const vis = PANELS.filter(isVisible);
+    if (S.maximised && !vis.includes(S.maximised)) S.maximised = null;
+    const auto = {nav:false, queue:false, detail:false, evidence:false};
+    const userRail = p => vis.length > 1 && (S.maximised ? !keeps(S.maximised, p) : S.collapsed[p]);
+    if (vis.every(userRail)) S.collapsed[vis[vis.length - 1]] = false;
+    const rail = p => userRail(p) || auto[p];
+    const navW = () => (S.navPref === 'expanded' && !auto.nav) ? NAV_FULL : NAV_RAIL;
+    const need = () => { const o = vis.filter(p => !rail(p)); return navW() + (o.length - 1) * DIV + (vis.length - o.length) * RAIL + o.reduce((s, p) => s + MIN[p], 0); };
+    for (const step of ['nav','queue','detail']) {
+      if (need() <= vw) break;
+      if (step === S.pinned) continue;
+      if (step === 'nav') { if (S.navPref === 'expanded') auto.nav = true; continue; }
+      if (vis.includes(step) && !rail(step) && vis.filter(p => !rail(p)).length > 1) auto[step] = true;
+    }
+    const open = vis.filter(p => !rail(p)), rails = vis.filter(rail);
+    const nw = navW();
+    const total = Math.max(0, vw - nw - (open.length - 1) * DIV - rails.length * RAIL);
+    const key = open.map(p => p[0]).join('');
+    const px = fit(open, normalise(S.layouts[key] || defaults(open), open), total);
+    rails.forEach(p => px[p] = 0);
+    return {vis, open, rails, auto, navW:nw, px, total, key};
+  }
+  function presets(open){
+    const n = open.length, list = [], eq = {};
+    open.forEach(p => eq[p] = 1 / n);
+    list.push({name:'Balanced', w:eq});
+    open.forEach(f => {
+      const share = n === 2 ? .68 : .5, w = {};
+      open.forEach(p => w[p] = p === f ? share : (1 - share) / (n - 1));
+      list.push({name:SHORT[f] + ' focus', w});
+    });
+    return list;
+  }
+
+  function layout(){
+    const vw = document.documentElement.clientWidth;
+    const mobile = vw < MOBILE;
+    app.classList.toggle('is-mobile', mobile);
+    const sel = !!S.selected;
+    ws.classList.toggle('has-sel', sel);
+    footer.inert = !sel;
+    ws.classList.remove('foot-off');
+    if (mobile) return layoutMobile();
+
+    app.classList.remove('nav-open');
+    nav.inert = false;
+    const L = solve(vw); last = L;
+    const expanded = L.navW === NAV_FULL;
+    app.style.setProperty('--nav-w', L.navW + 'px');
+    nav.classList.toggle('is-expanded', expanded);
+    nav.classList.toggle('is-auto', L.auto.nav);
+    navToggle.setAttribute('aria-expanded', String(expanded));
+    navToggle.setAttribute('aria-label', expanded ? 'Collapse navigation' : 'Expand navigation');
+
+    const has = p => L.open.includes(p), pairs = new Map();
+    if (has('queue') && L.open.length > 1) pairs.set(d1, ['queue', L.open[1]]);
+    if (has('detail') && has('evidence')) pairs.set(d2, ['detail', 'evidence']);
+    L.pairs = pairs;
+    const w = p => has(p) ? L.px[p] : L.rails.includes(p) ? RAIL : 0;
+    const cols = [w('queue'), pairs.has(d1) ? DIV : 0, w('detail'), pairs.has(d2) ? DIV : 0, w('evidence')];
+    L.cols = cols;
+    ws.style.gridTemplateColumns = cols.map(v => v + 'px').join(' ');
+    // The footer belongs to Alert detail: hidden while detail is minimised, and only spreads wider when detail is too narrow to hold it
+    const showFoot = sel && has('detail');
+    ws.classList.toggle('foot-off', sel && !showFoot);
+    footer.inert = !showFoot;
+    ws.style.gridTemplateRows = 'minmax(0,1fr) ' + (showFoot ? FOOT : 0) + 'px';
+    const spanFooter = showFoot && cols[2] < 400 && (cols[2] + cols[3] + cols[4]) >= 440;
+    ws.classList.toggle('span-footer', spanFooter);
+    ws.classList.toggle('wide-footer', showFoot && !spanFooter && cols[2] < 400);
+
+    PANELS.forEach(p => {
+      const el = panelEl[p], v = L.vis.includes(p), r = v && L.rails.includes(p);
+      el.inert = !v;
+      el.querySelector('.panel-inner').inert = r;
+      el.classList.toggle('is-hidden', !v);
+      el.classList.toggle('is-tucked', r);
+      el.classList.toggle('is-auto', r && !!L.auto[p]);
+      const strip = el.querySelector('.rail-strip');
+      strip.setAttribute('aria-label', 'Show ' + NAME[p].toLowerCase() + (L.auto[p] ? ', collapsed to make room' : ''));
+      strip.title = L.auto[p] ? 'Collapsed to make room. Select to show.' : 'Show ' + NAME[p].toLowerCase();
+      el.classList.toggle('solo', L.open.length === 1 && L.open[0] === p);
+      el.querySelector('.ctl').hidden = L.vis.length < 2;
+      const cb = el.querySelector('[data-act="collapse"]'); if (cb) cb.disabled = L.open.length < 2;
+      const mb = el.querySelector('[data-act="max"]'), on = S.maximised === p;
+      mb.setAttribute('aria-pressed', String(on));
+      mb.setAttribute('aria-label', on ? 'Restore layout' : 'Maximise ' + NAME[p].toLowerCase());
+      mb.innerHTML = on ? ICON.restore : ICON.max;
+    });
+    // Queue content sits centred when it is the only open panel, and glides left as other panels open
+    const qPad = (L.open.length === 1 && L.open[0] === 'queue') ? Math.max(20, Math.round((L.px.queue - 1040) / 2)) : 20;
+    qbody.style.paddingLeft = qbody.style.paddingRight = qPad + 'px';
+    setDivider(d1, L); setDivider(d2, L);
+
+    const autoNow = ['nav','queue','detail'].filter(k => L.auto[k]);
+    const newly = autoNow.filter(k => !prevAuto.includes(k));
+    if (newly.length && !firstRender && !drag) toast(newly.map(k => NAME[k]).join(' and ') + ' collapsed to make room');
+    prevAuto = autoNow; firstRender = false;
+  }
+  function setDivider(d, L){
+    const pr = L.pairs.get(d);
+    d.classList.toggle('is-hidden', !pr);
+    d.classList.toggle('is-live', !!pr);
+    d.tabIndex = pr ? 0 : -1;
+    d.setAttribute('aria-disabled', String(!pr));
+    if (pr) {
+      const [a, b] = pr, pct = Math.round(L.px[a] / (L.px[a] + L.px[b]) * 100);
+      d.setAttribute('aria-label', 'Resize ' + NAME[a].toLowerCase() + ' and ' + NAME[b].toLowerCase());
+      d.setAttribute('aria-controls', panelEl[a].id + ' ' + panelEl[b].id);
+      d.setAttribute('aria-valuenow', pct);
+      d.setAttribute('aria-valuetext', NAME[a] + ' ' + pct + '%');
+    }
+  }
+  function layoutMobile(){
+    last = null;
+    app.style.setProperty('--nav-w', '0px');
+    nav.classList.add('is-expanded'); nav.classList.remove('is-auto');
+    navToggle.setAttribute('aria-label', 'Close navigation');
+    nav.inert = !S.navOpen;
+    app.classList.toggle('nav-open', S.navOpen);
+    const front = isVisible('evidence') ? 'evidence' : S.selected ? 'detail' : 'queue';
+    ws.style.gridTemplateColumns = ''; ws.style.gridTemplateRows = '';
+    ws.classList.remove('wide-footer', 'span-footer');
+    ws.classList.toggle('ev-front', front === 'evidence');
+    PANELS.forEach(p => {
+      const el = panelEl[p];
+      el.classList.toggle('is-hidden', !isVisible(p));
+      el.classList.remove('is-tucked','is-preview');
+      el.inert = p !== front;
+    });
+  }
+
+  /* ================= Render ================= */
+  function focusKey(){
+    const el = document.activeElement;
+    if (!el || el === document.body || !ws.contains(el)) return null;
+    if (el.id) return '#' + el.id;
+    const d = el.dataset; if (!d.action && !d.act) return null;
+    let s = el.tagName.toLowerCase();
+    ['action','act','i','id','seg','key'].forEach(k => { if (d[k] != null) s += `[data-${k}="${CSS.escape(d[k])}"]`; });
+    return s;
+  }
+  function restoreFocus(k){
+    if (!k) return;
+    const cur = document.activeElement;
+    if (cur && cur !== document.body && ws.contains(cur)) return;
+    const el = ws.querySelector(k);
+    if (el && !el.disabled && !el.closest('[inert]')) el.focus({preventScroll:true});
+  }
+  function render(){
+    const fk = focusKey();
+    renderQueue(); renderDetail(); renderEvidence(); renderFooter();
+    layout();
+    sizeSpacer();
+    restoreFocus(fk);
+    if (S.needEvScroll) {
+      S.needEvScroll = false;
+      const key = S.evKey;
+      requestAnimationFrame(scrollToEvidence);
+      setTimeout(() => { if (S.evKey === key) scrollToEvidence(); }, 320);
+    } else if (S.evKey) {
+      setTimeout(sizeSpacer, 320);
+    }
+  }
+  function scrollIntoPanel(el, center){
+    const body = el.closest('.panel-body'); if (!body) return;
+    const r = el.getBoundingClientRect(), b = body.getBoundingClientRect();
+    const head = body === qbody ? 44 : 0;
+    let top = null;
+    if (center) top = body.scrollTop + r.top - b.top - (b.height - r.height) / 2;
+    else if (r.top < b.top + head) top = body.scrollTop + r.top - b.top - head - 8;
+    else if (r.bottom > b.bottom) top = body.scrollTop + r.bottom - b.bottom + 16;
+    if (top !== null) body.scrollTo({top:Math.max(0, top), behavior:'smooth'});
+  }
+  const rowEl = id => qbody.querySelector(`tr.row[data-id="${id}"]`);
+  function toast(msg, x){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2000);
+  }
+
+  /* ================= Actions ================= */
+  function resetDetail(){
+    S.added = new Set(); S.summaryAdded = false; S.dispo = null; S.draft = ''; S.draftDirty = false;
+    S.approved = null; S.cotOpen = false; S.cotSteps = new Set();
+  }
+  function select(id){
+    if (S.busy) return;
+    const a = findAlert(id); if (!a) return;
+    if (S.selected && S.selected.id === id) return;
+    S.selected = a; S.seg = a.seg;
+    resetDetail();
+    S.evidence = null; S.pinned = null; S.collapsed.detail = false; S.maximised = null;
+    render();
+    const r = rowEl(id); if (r) requestAnimationFrame(() => scrollIntoPanel(r));
+  }
+  function dismiss(){
+    if (!S.selected || S.busy) return;
+    const id = S.selected.id;
+    S.selected = null; S.evidence = null; S.maximised = null;
+    render();
+    const b = qbody.querySelector(`.id-btn[data-id="${id}"]`); if (b) b.focus({preventScroll:true});
+  }
+  function openEvidence(i){
+    if (i === -1 && S.evidence === -1) { spyLock = Date.now() + 2000; setRecSec('overview'); ebody.scrollTo({top:0, behavior:'smooth'}); return; }
+    S.evidence = S.evidence === i ? null : i;
+    if (S.evidence !== null) { S.pinned = null; S.collapsed.evidence = false; if (S.maximised !== 'detail') S.maximised = null; }
+    render();
+  }
+  function closeEvidence(){
+    const i = S.evidence; if (i === null) return;
+    S.evidence = null; if (S.maximised === 'evidence') S.maximised = null;
+    render();
+    const b = i === -1 ? dbody.querySelector('.ent-link') : dbody.querySelector(`.src-link[data-i="${i}"]`); if (b) b.focus({preventScroll:true});
+  }
+  function goClose(){
+    const sec = $('#close-sec'), dock = $('#notes-dock'); if (!sec) return;
+    if (S.collapsed.detail) expandRail('detail');
+    dbody.scrollTo({top:sec.offsetTop - (dock ? dock.offsetHeight : 0), behavior:'smooth'});
+    const fs = sec.querySelector('fieldset');
+    if (!S.dispo) { fs.classList.remove('flash'); void fs.offsetWidth; fs.classList.add('flash'); $('#dispo').focus({preventScroll:true}); }
+    else $('#approved').focus({preventScroll:true});
+  }
+  function complete(withNext){
+    if (S.busy || !S.selected || !S.dispo || !approvedOk()) return;
+    const a = S.selected, list = ALERTS[a.seg];
+    const escalated = S.dispo === 'Escalate to case';
+    const label = escalated ? 'Escalated' : 'Closed', outcome = escalated ? 'Escalated' : S.dispo;
+    const msg = escalated ? `Alert ${a.id} escalated to a case` : `Alert ${a.id} closed`;
+    S.seg = a.seg;
+    const cl = sortList(list), idx = cl.indexOf(a);
+    const nxt = withNext ? (cl[idx + 1] || cl[idx - 1]) : null;
+    const finish = () => {
+      const i = list.indexOf(a);
+      if (i > -1) { list.splice(i, 1); CLOSED.unshift({id:a.id, pattern:a.pattern, rule:a.rule, customer:a.customer, outcome, closedAt:'Just now', seg:a.seg, alert:a}); }
+      S.closing = null; S.busy = false;
+    };
+    S.closing = {id:a.id, label}; S.busy = true; S.evidence = null;
+    if (!nxt) {
+      S.selected = null;
+      render();
+      const r = rowEl(a.id); if (r) scrollIntoPanel(r);
+      setTimeout(() => { finish(); dbody.innerHTML = ''; S.detailFor = null; render(); toast(msg); }, 1100);
+      return;
+    }
+    panelEl.detail.classList.add('is-swapping');
+    render();
+    const r = rowEl(a.id); if (r) scrollIntoPanel(r);
+    setTimeout(() => {
+      finish();
+      panelEl.detail.classList.remove('is-swapping');
+      select(nxt.id);
+      toast(msg);
+      const h = $('#dTitle'); if (h) h.focus({preventScroll:true});
+    }, 1100);
+  }
+  function expandRail(p){
+    if (S.maximised) {
+      const m = S.maximised;
+      PANELS.forEach(x => { if (x !== p && !keeps(m, x) && isVisible(x)) S.collapsed[x] = true; });
+      S.collapsed[m] = false; S.maximised = null;
+    }
+    S.collapsed[p] = false; S.pinned = p;
+    render();
+    const c = panelEl[p].querySelector('[data-act="collapse"]');
+    if (c && !c.disabled) c.focus({preventScroll:true});
+  }
+  function collapse(p){
+    if (S.maximised === p) S.maximised = null;
+    S.collapsed[p] = true;
+    if (S.pinned === p) S.pinned = null;
+    render();
+    const c = panelEl[p].querySelector('.rail-strip');
+    if (c) c.focus({preventScroll:true});
+  }
+
+  /* Approval row stays put while notes grow or shrink above it */
+  const approveTop = () => { const ap = dbody.querySelector('.approve'); return ap ? ap.getBoundingClientRect().top : null; };
+  const holdApprove = before => { const ap = dbody.querySelector('.approve'); if (ap && before != null) dbody.scrollTop += ap.getBoundingClientRect().top - before; };
+  // Closing narrative is rich text: each added item becomes a bullet with a bold heading and the detail run on
+  function appendNote(head, text){
+    const box = document.createElement('div'); box.innerHTML = S.draft;
+    let list = box.lastElementChild;
+    if (!list || list.tagName !== 'UL') { list = document.createElement('ul'); box.appendChild(list); }
+    const li = document.createElement('li'); li.innerHTML = `<b>${esc(head)}</b> ${esc(text)}`; list.appendChild(li);
+    S.draft = box.innerHTML;
+    requestAnimationFrame(() => { const t = $('#draft'); if (t) t.scrollTop = t.scrollHeight; });
+  }
+  const withHold = fn => { const b = approveTop(); fn(); render(); holdApprove(b); };
+
+  /* Column menu */
+  function openColMenu(btn, k){
+    closeColMenu();
+    const m = $('#colmenu'), r = btn.getBoundingClientRect();
+    const on = d => S.sort && S.sort.key === k && S.sort.dir === d ? ' class="on" title="Select again to clear the sort"' : '';
+    S.colMenu = k;
+    m.innerHTML = `<button type="button" role="menuitem" data-action="col-field" data-key="${k}">${MI.set}Field settings</button><hr>
+      <button type="button" role="menuitem"${on('asc')} data-action="col-sort" data-key="${k}" data-dir="asc">${MI.up}Sort ascending</button>
+      <button type="button" role="menuitem"${on('desc')} data-action="col-sort" data-key="${k}" data-dir="desc">${MI.down}Sort descending</button><hr>
+      <button type="button" role="menuitem" data-action="col-filter" data-key="${k}">${MI.filter}Filter</button>`;
+    m.hidden = false;
+    m.style.left = Math.max(8, Math.min(r.right - 200, window.innerWidth - 208)) + 'px';
+    m.style.top = (r.bottom + 4) + 'px';
+    btn.closest('th').classList.add('menu-open'); btn.setAttribute('aria-expanded', 'true');
+    m.querySelector('button').focus({preventScroll:true});
+  }
+  function closeColMenu(){
+    const m = $('#colmenu'); if (m.hidden) return;
+    m.hidden = true; S.colMenu = null;
+    document.querySelectorAll('.th-m.menu-open').forEach(t => t.classList.remove('menu-open'));
+    document.querySelectorAll('.th-btn[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+  }
+
+  /* ================= Events: panel chrome ================= */
+  ws.addEventListener('click', e => {
+    const btn = e.target.closest('button'); if (!btn) return;
+    if (btn.classList.contains('rail-strip')) return expandRail(btn.dataset.rstrip);
+    const panel = btn.closest('.panel'), p = panel && panel.dataset.panel;
+    switch (btn.dataset.act) {
+      case 'collapse': return collapse(p);
+      case 'max':
+        if (S.maximised === p) S.maximised = null;
+        else { S.maximised = p; S.pinned = p; if (p === 'detail' && S.evidence !== null) delete S.layouts.de; }
+        render(); return;
+      case 'close-evidence': return closeEvidence();
+      case 'close-detail': return dismiss();
+      case 'back': return p === 'evidence' ? closeEvidence() : dismiss();
+      case 'goclose': return goClose();
+      case 'save': return toast('Draft saved');
+      case 'close': case 'next':
+        if (!(S.dispo && approvedOk())) {
+          toast(!REQUIRE_APPROVAL ? 'Choose an outcome to close' : !S.dispo && !S.approved ? 'Choose an outcome and tick Reviewed and approved to close' : !S.dispo ? 'Choose an outcome to close' : 'Tick Reviewed and approved to close');
+          return goClose();
+        }
+        return complete(btn.dataset.act === 'next');
+    }
+  });
+
+  /* ================= Events: content ================= */
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#colmenu, .th-btn')) closeColMenu();
+    const el = e.target.closest('[data-action]'); if (!el) return;
+    const act = el.dataset.action;
+    switch (act) {
+      case 'row': select(el.dataset.id); break;
+      case 'seg': if (S.seg !== el.dataset.seg) { S.seg = el.dataset.seg; qbody.scrollTop = 0; render(); } break;
+      case 'show-open': {
+        if (S.seg === 'closed') { S.seg = S.lastOpenSeg || 'escalate'; qbody.scrollTop = 0; }
+        if (last && last.rails && last.rails.includes('queue')) expandRail('queue'); else render();
+        break;
+      }
+      case 'show-closed': {
+        if (S.seg !== 'closed') S.lastOpenSeg = S.seg;
+        S.seg = 'closed'; qbody.scrollTop = 0;
+        if (last && last.rails && last.rails.includes('queue')) expandRail('queue'); else render();
+        break;
+      }
+      case 'reopen': {
+        const i = CLOSED.findIndex(c => c.id === el.dataset.id); if (i < 0) break;
+        const c = CLOSED.splice(i, 1)[0];
+        const al = c.alert || Object.assign(mk(c.seg, c.id, 0, [c.pattern], c.customer), {assigned:'You', age:'Today', notes:0});
+        al.status = 'Open'; al.seg = c.seg;
+        ALERTS[c.seg].unshift(al);
+        render(); toast(`Alert ${c.id} reopened in ${SEGS[c.seg].label}`);
+        break; }
+      case 'add-summary': { if (S.summaryAdded) break; const ins = insight(S.selected);
+        S.summaryAdded = true; appendNote('Summary', ins.summary); render(); toast('Summary added to closing notes'); break; }
+      case 'add-factor': { const i = +el.dataset.i; if (S.added.has(i)) break; const f = insight(S.selected).factors[i];
+        S.added.add(i); appendNote(f.t, f.d); render(); toast('Added to closing notes'); break; }
+      case 'add-all': { const fs = insight(S.selected).factors, todo = fs.map((f, i) => i).filter(i => !S.added.has(i));
+        todo.forEach(i => { S.added.add(i); appendNote(fs[i].t, fs[i].d); }); render(); if (todo.length) toast(`${todo.length} added to closing notes`); break; }
+      case 'evidence': e.stopPropagation(); openEvidence(+el.dataset.i); break;
+      case 'open-record': openEvidence(-1); break;
+      case 'rnav': goSection(el.dataset.sec); break;
+      case 'source': toast('Opens ' + el.dataset.src + ' in ThirdEye'); break;
+      case 'go-notes': goClose(); break;
+      case 'cot': { S.cotOpen = !S.cotOpen; el.closest('.cot').classList.toggle('open', S.cotOpen); el.setAttribute('aria-expanded', String(S.cotOpen)); break; }
+      case 'cot-step': { const i = +el.dataset.i, li = el.closest('li'), open = !li.classList.contains('open');
+        open ? S.cotSteps.add(i) : S.cotSteps.delete(i);
+        li.classList.toggle('open', open); el.setAttribute('aria-expanded', String(open)); break; }
+      case 'col-menu': { const k = el.dataset.key; if (S.colMenu === k) { closeColMenu(); break; } openColMenu(el, k); break; }
+      case 'col-sort': { const k = el.dataset.key, d = el.dataset.dir;
+        const same = S.sort && S.sort.key === k && S.sort.dir === d;
+        S.sort = same ? null : {key:k, dir:d}; closeColMenu(); render();
+        toast(same ? 'Sort cleared' : `Sorted by ${COLNAME[k]}, ${d==='asc'?'ascending':'descending'}`); break; }
+      case 'col-field': case 'col-filter': { const k = el.dataset.key; closeColMenu();
+        toast(`${act==='col-field'?'Field settings':'Filter'} for ${COLNAME[k]} isn’t built in this prototype yet`); break; }
+    }
+  });
+  document.addEventListener('change', e => {
+    const t = e.target;
+    if (t.id === 'dispo') { S.dispo = t.value; render(); }
+    else if (t.id === 'approved') { S.approved = t.checked ? new Date().toLocaleString('en-NZ', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : null; render(); }
+    else if (t.dataset && t.dataset.field && S.selected) {
+      const f = t.dataset.field, v = t.value, id = S.selected.id;
+      S.selected[f] = v; render();
+      toast(f === 'assigned' ? (v === 'You' ? `Alert ${id} assigned to you` : v === 'Unassigned' ? `Alert ${id} unassigned` : `Alert ${id} assigned to ${v}`) : `Status changed to ${v}`);
+    }
+  });
+  document.addEventListener('mousedown', e => { if (e.target.closest('.note-tools [data-cmd]')) e.preventDefault(); });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.note-tools [data-cmd]'); if (!b) return;
+    const ed = $('#draft'); if (!ed) return;
+    if (!ed.contains(document.getSelection().anchorNode)) ed.focus();
+    const cmd = b.dataset.cmd;
+    if (cmd === 'createLink') { const url = prompt('Link address'); if (url) document.execCommand('createLink', false, url); }
+    else document.execCommand(cmd, false, null);
+    S.draft = ed.innerHTML; S.draftDirty = true;
+  });
+  document.addEventListener('input', e => {
+    if (e.target.id !== 'draft') return;
+    S.draft = e.target.innerHTML; S.draftDirty = true;
+  });
+  qbody.addEventListener('keydown', e => {
+    const b = e.target.closest('.id-btn'); if (!b || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+    e.preventDefault();
+    const all = [...qbody.querySelectorAll('.id-btn')], i = all.indexOf(b);
+    const t = all[i + (e.key === 'ArrowDown' ? 1 : -1)]; if (t) { t.focus(); scrollIntoPanel(t.closest('tr')); }
+  });
+  qbody.addEventListener('scroll', closeColMenu);
+
+  /* ================= Dividers ================= */
+  function setPreview(p){
+    if (drag) drag.preview = p;
+    PANELS.forEach(x => panelEl[x].classList.toggle('is-preview', x === p));
+  }
+  function resizePair(a, b, rawA, sum){
+    if (!last || sum < MIN[a] + MIN[b]) return;
+    const A = Math.min(Math.max(rawA, MIN[a]), sum - MIN[b]);
+    const px = {...last.px}; px[a] = A; px[b] = sum - A;
+    const w = {}; last.open.forEach(p => w[p] = px[p] / last.total);
+    S.layouts[last.key] = w;
+    layout();
+  }
+  function dividerX(d){
+    const L = last; if (!L) return null;
+    return d === d1 ? L.cols[0] + DIV / 2 : L.cols[0] + L.cols[1] + L.cols[2] + DIV / 2;
+  }
+  function cycle(d){
+    const L = last; if (!L || L.open.length < 2) return;
+    const list = presets(L.open), cur = {};
+    L.open.forEach(p => cur[p] = L.px[p] / L.total);
+    let idx = -1;
+    list.forEach((pr, i) => { if (L.open.reduce((s, p) => s + Math.abs(pr.w[p] - cur[p]), 0) < .05) idx = i; });
+    const next = list[(idx + 1) % list.length];
+    S.layouts[L.key] = {...next.w};
+    layout(); save();
+    toast(next.name, dividerX(d));
+  }
+  [d1, d2].forEach(d => {
+    d.addEventListener('pointerdown', e => {
+      const pr = last && last.pairs.get(d);
+      if (!pr || e.button !== 0) return;
+      const [a, b] = pr;
+      e.preventDefault();
+      d.setPointerCapture(e.pointerId);
+      drag = {d, a, b, x:e.clientX, A:last.px[a], B:last.px[b], preview:null};
+      app.classList.add('is-dragging'); d.classList.add('is-active');
+    });
+    d.addEventListener('pointermove', e => {
+      if (!drag || drag.d !== d) return;
+      const {a, b} = drag, dx = e.clientX - drag.x, rawA = drag.A + dx, rawB = drag.B - dx;
+      setPreview(rawA < MIN[a] - PULL ? a : rawB < MIN[b] - PULL ? b : null);
+      resizePair(a, b, rawA, drag.A + drag.B);
+    });
+    const end = () => {
+      if (!drag || drag.d !== d) return;
+      const pv = drag.preview;
+      setPreview(null); drag = null;
+      app.classList.remove('is-dragging'); d.classList.remove('is-active');
+      if (pv) collapse(pv);
+      save();
+    };
+    d.addEventListener('pointerup', end);
+    d.addEventListener('pointercancel', end);
+    d.addEventListener('dblclick', () => { if (d.classList.contains('is-live')) cycle(d); });
+    d.addEventListener('keydown', e => {
+      const pr = last && last.pairs.get(d);
+      if (!pr) return;
+      const [a, b] = pr;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        const step = (e.shiftKey ? 64 : 16) * (e.key === 'ArrowLeft' ? -1 : 1);
+        resizePair(a, b, last.px[a] + step, last.px[a] + last.px[b]);
+        save();
+      } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cycle(d); }
+    });
+  });
+
+  /* ================= Navigation, help, keyboard ================= */
+  navToggle.addEventListener('click', () => {
+    if (app.classList.contains('is-mobile')) { S.navOpen = false; layout(); $('#menuBtn').focus(); return; }
+    if (last && last.navW === NAV_FULL) { S.navPref = 'rail'; if (S.pinned === 'nav') S.pinned = null; }
+    else { S.navPref = 'expanded'; S.pinned = 'nav'; }
+    save(); layout();
+  });
+  $('#menuBtn').addEventListener('click', () => { S.navOpen = true; layout(); navToggle.focus(); });
+  $('#scrim').addEventListener('click', () => { S.navOpen = false; layout(); });
+
+  const setHelp = open => { help.hidden = !open; helpBtn.setAttribute('aria-expanded', String(open)); };
+  helpBtn.addEventListener('click', e => { e.stopPropagation(); setHelp(help.hidden); });
+  document.addEventListener('click', e => { if (!help.hidden && !help.contains(e.target) && e.target !== helpBtn) setHelp(false); });
+  $('#resetBtn').addEventListener('click', () => {
+    S.layouts = {}; S.navPref = 'rail'; S.maximised = null; S.pinned = null;
+    S.collapsed = {queue:false, detail:false, evidence:false};
+    save(); layout(); toast('Layout reset');
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (!$('#colmenu').hidden) { closeColMenu(); return; }
+    if (!help.hidden) { setHelp(false); helpBtn.focus(); return; }
+    if (S.navOpen) { S.navOpen = false; layout(); return; }
+    if (S.evidence !== null) return closeEvidence();
+    if (S.selected) return dismiss();
+  });
+
+  window.addEventListener('resize', () => {
+    app.classList.add('no-anim'); layout(); sizeSpacer();
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => app.classList.remove('no-anim'), 160);
+  });
+
+  render();
+  requestAnimationFrame(() => requestAnimationFrame(() => app.classList.remove('no-anim')));
+})();
+</script>
+</body>
+</html>

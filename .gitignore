@@ -1,0 +1,22 @@
+# Packaged copies of prototypes (the unzipped folders are the source of truth)
+*.zip
+
+# Local build output (mirrors what the Pages workflow assembles)
+_site/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+*:Zone.Identifier
+
+# Editor and tool files
+.vscode/
+.idea/
+*.swp
+*~
+.claude/settings.local.json
+
+# Secrets, in case any are ever added locally
+.env
+.env.*
