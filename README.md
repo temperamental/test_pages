@@ -4,15 +4,15 @@ Static prototypes published with GitHub Pages.
 
 | Path | What it is |
 | --- | --- |
-| [ai-triage-model-3/](ai-triage-model-3/) | ThirdEye AI triage panel, model 3 (design prototype, fictional data) |
+| [ai-triage-prototype/](ai-triage-prototype/) | ThirdEye AI triage panel, clickable prototype for user testing (sample data) |
 
 ## Publishing
 
-[.github/workflows/pages.yml](.github/workflows/pages.yml) deploys the site on every push to `main` that touches `index.html` or `ai-triage-model-3/`. You can also run it manually from the **Actions** tab.
+[.github/workflows/pages.yml](.github/workflows/pages.yml) deploys the site on every push to `main` that touches `index.html` or `ai-triage-prototype/`. You can also run it manually from the **Actions** tab.
 
 One-off setup: in the repository, go to **Settings > Pages** and set **Source** to **GitHub Actions**.
 
-Once deployed, the site is at `https://<owner>.github.io/test_pages/` and the prototype at `.../test_pages/ai-triage-model-3/`.
+Once deployed, the site is at `https://<owner>.github.io/test_pages/` and the prototype at `.../test_pages/ai-triage-prototype/`.
 
 ## Un-publishing
 
@@ -35,8 +35,8 @@ Note: disabling or deleting the workflow on its own does **not** take the site d
 To remove a folder from the repo, and so from the site, while keeping the files on your machine:
 
 ```sh
-git rm -r --cached ai-triage-model-3      # untrack; local files stay
-echo "ai-triage-model-3/" >> .gitignore   # stop it being re-added by accident
+git rm -r --cached ai-triage-prototype      # untrack; local files stay
+echo "ai-triage-prototype/" >> .gitignore   # stop it being re-added by accident
 ```
 
 Then remove its link from [index.html](index.html) and its `cp` lines from the **Assemble site** step in [pages.yml](.github/workflows/pages.yml), and commit and push. The workflow redeploys without it.
