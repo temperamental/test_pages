@@ -5,7 +5,8 @@ on:
     branches: [main]
     paths:
       - "index.html"
-      - "ai-triage-prototype/**"
+      - "AI triage - Q1/**"
+      - "AI triage - wireframes/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -33,9 +34,10 @@ jobs:
       - name: Assemble site
         run: |
           set -euo pipefail
-          mkdir -p _site/ai-triage-prototype
+          mkdir -p "_site/AI triage - Q1" "_site/AI triage - wireframes"
           cp index.html _site/
-          cp ai-triage-prototype/index.html ai-triage-prototype/README.md _site/ai-triage-prototype/
+          cp "AI triage - Q1/AI triage in Alerts.html" "_site/AI triage - Q1/"
+          cp "AI triage - wireframes/index.html" "AI triage - wireframes/README.md" "_site/AI triage - wireframes/"
           # Plain static files: skip Jekyll processing.
           touch _site/.nojekyll
 
