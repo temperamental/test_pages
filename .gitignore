@@ -20,3 +20,6 @@ desktop.ini
 # Secrets, in case any are ever added locally
 .env
 .env.*
+
+# Scratch directories
+tmp/**

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AI triage prototype</title>
+<title>AI triage panel model 3 (clean)</title>
 <style>
 :root{
   --accent:#D7FF59; --spark:#D7FF59; --tb-ic-bg:#D7FF59; --tb-ic-fg:#000000; --accent-fill:#EDFFB4; --accent-line:#A6D61A; --accent-text:#557300; --cta:#D7FF59; --cta-hover:#C6F032; --black:#000000; --white:#FFFFFF;
@@ -55,6 +55,8 @@ svg{flex:0 0 auto}
 .app{display:grid;grid-template-columns:var(--nav-w,64px) minmax(0,1fr);height:100%;
   transition:grid-template-columns .28s cubic-bezier(.2,.8,.2,1)}
 .main{display:flex;flex-direction:column;min-width:0;min-height:0}
+/* Page-style scroll: the top bars slide away until the panel headers reach the top, then the headers stick */
+.main{--hdr-off:0px;margin-top:calc(-1 * var(--hdr-off));height:calc(100% + var(--hdr-off))}
 .topbar{flex:0 0 64px;display:flex;align-items:center;gap:26px;padding:0 40px 0 16px;border-bottom:1px solid var(--line)}
 .ph-bar{width:56px;height:12px;border-radius:2px;background:var(--ph)}
 .help-btn{margin-left:auto}
@@ -420,6 +422,11 @@ tr.row.closing td,tr.row.closing .id-btn{text-decoration-line:line-through;text-
 .ic-btn[aria-disabled="true"]{color:var(--emph);cursor:default}
 .ic-btn[aria-disabled="true"]:hover{background:none}
 .ic-btn[data-tip]:hover::after,.ic-btn[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:0;z-index:6;white-space:nowrap;padding:4px 8px;border-radius:4px;background:var(--toast-bg);color:var(--toast-fg);font-size:12px;font-weight:700;pointer-events:none}
+/* Evidence card actions: icon plus text label */
+.f-btn,.f-btn.src-link,.f-btn.src-link[aria-pressed="true"]{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px 0 8px;margin:0;border:1px solid transparent;border-radius:999px;background:none;color:var(--subtle);font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;cursor:pointer;transition:color .12s,background .12s}
+.f-btn svg,.f-btn.src-link svg{width:14px;height:14px;display:block}
+.f-btn:hover{background:var(--ph);color:var(--text)}
+.f-btn.src-link[aria-pressed="true"],.f-btn.src-link[aria-pressed="true"]:hover{background:var(--accent-fill);border-color:var(--accent-line);color:var(--text)}
 .f-added{display:flex;align-items:center;gap:6px;margin:10px 0 0;padding-top:8px;font-size:12px;color:var(--subtle)}
 .factor .f-added{margin-top:auto;padding-top:12px}
 .f-added svg{width:13px;height:13px;flex:none}
@@ -502,6 +509,8 @@ tr.row.closing td,tr.row.closing .id-btn{text-decoration-line:line-through;text-
 .notes-float.popped .notes-dock{cursor:grab;touch-action:none;user-select:none}
 .notes-float.popped.dragging .notes-dock{cursor:grabbing}
 .notes-float.popped #close-sec{max-height:min(520px,calc(100vh - 260px))}
+.notes-float.popped{display:flex;flex-direction:column;max-height:calc(100vh - 16px)}
+.notes-float.popped #close-sec{flex:1 1 auto;min-height:0}
 .nf-pop{width:28px;height:28px;margin:-4px 0}
 .nf-pop svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .nf-pop[aria-pressed="true"]{color:var(--text);background:var(--bg);border-color:var(--line)}
@@ -812,7 +821,7 @@ tr.hl-row .txid{text-decoration-color:var(--emph)}
 <div class="pop" id="help" role="dialog" aria-label="How the panels work" hidden>
   <h2>How the panels work</h2>
   <ul>
-    <li>Select an alert to open it beside the queue. View source on a factor opens the customer record with that evidence highlighted.</li>
+    <li>Select an alert to open it beside the queue. Source on an evidence card opens the customer record with that evidence highlighted.</li>
     <li>Drag a divider to resize. Drag past a panel’s minimum width to hide it.</li>
     <li>Double-click a divider, or press Enter on it, to cycle layouts: balanced, then each panel in focus.</li>
     <li>Use a panel’s header to collapse or maximise it. A collapsed panel shrinks to a narrow column with its name. Select the column to bring the panel back.</li>
@@ -871,8 +880,8 @@ tr.hl-row .txid{text-decoration-color:var(--emph)}
     Trans_Credit_CashHighValue:'Single high value cash credit transaction',
     SegAcct_Fund_Trans_Credit_MoreThanExpectedValue:'Large single transaction more than the expected value'
   };
-  // Short, human-readable rule names for the queue. System names stay in the data; set USE_SYSTEM_RULE_NAMES to true to revert.
-  const USE_SYSTEM_RULE_NAMES = false;
+  // The queue shows system rule names, as in the platform. Set USE_SYSTEM_RULE_NAMES to false for the short readable names.
+  const USE_SYSTEM_RULE_NAMES = true;
   // Reviewed and approved checkbox, hidden for now. Set to true to bring back the checkbox, its disclaimer and the approval gate on Close.
   const REQUIRE_APPROVAL = false;
   const approvedOk = () => !REQUIRE_APPROVAL || !!S.approved;
@@ -903,18 +912,24 @@ tr.hl-row .txid{text-decoration-color:var(--emph)}
      Likely false positive a short set that mostly lowers risk. Every item points at data in the Evidence source record. */
   const since = a => (CUSTOMERS[a.customer] || [,,'2019'])[2];
   const F = {
-    loanHit:{w:'up',t:'Loan closed off after a large cash payment',d:a=>{ const n = custAlerts(a.customer).filter(x=>x.family==='loan').length;
-      return `SegAcct_Loan_CloseOff scored 90 on this account${n > 1 ? ` and has ${n} open alerts` : ''}.`; },ev:['ra:loan']},
+    loanHit:{w:'up',t:'Loan closed off after a large cash payment',d:a=>{ const n = pastAlerts(a).filter(x=>x.family==='loan').length;
+      return `SegAcct_Loan_CloseOff scored 90 on this account${n ? `, with ${n} earlier loan close-off alert${n === 1 ? '' : 's'}, now closed` : ''}.`; },ev:['ra:loan']},
     spread:{w:'up',t:'Cash spread across related accounts',d:'Cash activity sits across this fund account and two related accounts, all opened on 1 Jan 2022.',ev:['rel-acct-1','rel-acct-2']},
     under10k:{w:'up',t:'Cash credits just under £10,000',d:'Two cash credits (CSI) of £9,900 on consecutive days, 1 and 2 June.',ev:['tx1','tx2']},
     expected:{w:'up',t:'Far above the expected amount',d:'Each credit is about 20 times the £500 expected amount for this fund account.',ev:['ov-expected']},
     fundCash:{w:'up',t:'Cash paid into a fund account',d:'Fund accounts normally receive transfers. Cash deposits into this account type are unusual.',ev:['ov-type']},
-    linkedLoan:{w:'up',t:'Linked loan close-off alerts',d:'Open alerts on this account flag a loan closed off after a large cash payment.',ev:['ra:loan'],
-      when:a=>custAlerts(a.customer).some(x=>x.family==='loan'),
+    linkedLoan:{w:'up',t:'Past loan close-off alerts',d:'Earlier alerts on this account, now closed, flagged a loan closed off after a large cash payment.',ev:['ra:loan'],
+      when:a=>pastAlerts(a).some(x=>x.family==='loan'),
       alt:{w:'up',t:'Second rule hit on the same credit',d:'SegAcct_Fund_Trans_Credit_MoreThanExpectedValue also scored 60 on this transaction.',ev:['ra-self']}},
-    noPastAlerts:{w:'down',t:'No past alerts',d:'No past rule alerts on this account.',ev:['ra-past']},
-    noHistory:{w:'down',t:'No past alerts or reports',d:'No past rule alerts or suspicious reports on this account.',ev:['ra-past','sr-past']},
-    established:{w:'down',t:'Established account, no past alerts',d:'Account open since 2022 with no past rule alerts.',ev:['ov-opened','ra-past']},
+    noPastAlerts:{w:'down',t:'No past alerts',d:'No past rule alerts on this account.',ev:['ra-past'],
+      when:a=>!pastAlerts(a).length,
+      alt:{w:'down',t:'Past alerts all closed',d:a=>`${pastTxt(a)} on this account, all closed.`,ev:['ra-past']}},
+    noHistory:{w:'down',t:'No past alerts or reports',d:'No past rule alerts or suspicious reports on this account.',ev:['ra-past','sr-past'],
+      when:a=>!pastAlerts(a).length,
+      alt:{w:'down',t:'Past alerts closed, no reports',d:a=>`${pastTxt(a)} on this account, all closed. No past suspicious reports.`,ev:['ra-past','sr-past']}},
+    established:{w:'down',t:'Established account, no past alerts',d:'Account open since 2022 with no past rule alerts.',ev:['ov-opened','ra-past'],
+      when:a=>!pastAlerts(a).length,
+      alt:{w:'down',t:'Established account',d:a=>`Account open since 2022. ${pastTxt(a)}, all closed.`,ev:['ov-opened','ra-past']}},
     longCustomer:{w:'down',t:'Long-standing customer',d:a=>`Customer since ${since(a)}, with no change in how the account is used.`,ev:['pf-since']},
     noReports:{w:'down',t:'No suspicious reports',d:'No past suspicious reports for this customer.',ev:['sr-past']},
     relCtx:{w:'ctx',t:'Related accounts opened together',d:'Two related accounts were opened on 1 Jan 2022, the same day as this one. Worth checking how they are used.',ev:['rel-acct-1','rel-acct-2']},
@@ -927,16 +942,16 @@ tr.hl-row .txid{text-decoration-color:var(--emph)}
     loan:{conf:81,
       escalate:{summary:a=>`${a.customer}'s loan was closed off soon after a large cash payment, while cash credits were spread across the customer's other accounts. The pattern suggests cash being structured to repay the loan, and an investigation case is already open.`,
         factors:[F.loanHit, F.spread, F.under10k, F.expected, F.noPastAlerts, F.caseCtx, F.smrCtx]},
-      investigate:{summary:a=>`${a.customer}'s loan was closed off after a cash payment, alongside two cash credits just under £10,000. There's no history of alerts or reports, so it needs a closer look before deciding whether to escalate.`,
+      investigate:{summary:a=>`${a.customer}'s loan was closed off after a cash payment, alongside two cash credits just under £10,000. ${pastAlerts(a).length ? 'Past alerts are closed and there are no reports' : "There's no history of alerts or reports"}, so it needs a closer look before deciding whether to escalate.`,
         factors:[F.loanHit, F.under10k, F.noHistory, F.relCtx]},
-      fp:{summary:a=>`${a.customer} closed off their loan with a cash payment. They've been a customer since ${since(a)} with no past alerts or reports, so this looks like a one-off repayment rather than structuring.`,
+      fp:{summary:a=>`${a.customer} closed off their loan with a cash payment. They've been a customer since ${since(a)} with ${pastAlerts(a).length ? 'only closed past alerts and no reports' : 'no past alerts or reports'}, so this looks like a one-off repayment rather than structuring.`,
         factors:[F.loanOneOff, {...F.longCustomer, when:a=>a.rules.length > 1}, F.noHistory]}},
     cash:{conf:76,
       escalate:{summary:a=>`${a.customer} received two cash credits of £9,900 on consecutive days. Each sits just under £10,000 and is nearly 20 times the account's expected amount of £500. A suspicious matter report is already in progress for this customer.`,
         factors:[F.under10k, F.expected, F.linkedLoan, F.fundCash, F.established, F.smrCtx, F.caseCtx]},
-      investigate:{summary:a=>`${a.customer} received two cash credits of £9,900, well above the expected £500. The account is established with no past alerts, so the activity needs checking against the customer's circumstances.`,
+      investigate:{summary:a=>`${a.customer} received two cash credits of £9,900, well above the expected £500. The account is established${pastAlerts(a).length ? ' and its past alerts are closed' : ' with no past alerts'}, so the activity needs checking against the customer's circumstances.`,
         factors:[F.under10k, F.expected, F.established, F.relCtx]},
-      fp:{summary:a=>`${a.customer} made a cash credit above the account's expected amount. The account is established with no past alerts or reports, so this is likely a one-off deposit.`,
+      fp:{summary:a=>`${a.customer} made a cash credit above the account's expected amount. The account is established with ${pastAlerts(a).length ? 'only closed past alerts and no reports' : 'no past alerts or reports'}, so this is likely a one-off deposit.`,
         factors:[F.cashOneOff, F.established, F.noReports]}}
   };
 
@@ -984,6 +999,9 @@ tr.hl-row .txid{text-decoration-color:var(--emph)}
     // Likely false positives lean towards lower-scoring patterns: mostly single-rule loan and cash hits, the odd two-rule loan
     fp: Array.from({length:72}, (_,i) => mk('fp', String(815 - i*2), i, [['cash','loan1','cash','loan1','loan'][i % 5]], NAMES[(i*5+12)%18]))
   };
+  // Open alerts follow the platform split: about 95% Pending review, 5% Suspicion formed
+  const SUSPICION_FORMED = new Set(['927','921','896','801','761']);
+  [...ALERTS.escalate, ...ALERTS.investigate, ...ALERTS.fp].forEach(a => { a.status = SUSPICION_FORMED.has(a.id) ? 'Suspicion formed' : 'Pending review'; });
   const CLOSED = BASE.slice(0,9).map((b,i) => ({
     id:String(601 + i*7), pattern:b[0], rule:PATTERN_RULES[b[0]][0], customer:NAMES[i%6],
     outcome:['False positive','No further action','False positive','Escalated'][i%4],
@@ -1008,8 +1026,8 @@ tr.hl-row .txid{text-decoration-color:var(--emph)}
     const ac = acct(a.customer);
     const t = TX.find(x => x[0] === id); if (t) return `${t[1]} · ${t[2]} · ${t[3]} · ${t[4] ? 'debit £' + t[4] : 'credit £' + t[5]}`;
     if (id === 'pf-since') return `Customer since ${since(a)}`;
-    if (id === 'ra:loan') return `Open loan close-off alerts on account ${ac.acctNo}`;
-    if (id === 'ra-past') return 'Past rule alerts: none';
+    if (id === 'ra:loan') return `Loan close-off alerts on account ${ac.acctNo}`;
+    if (id === 'ra-past') { const n = pastAlerts(a).length; return n ? `Past rule alerts: ${n}, all closed` : 'Past rule alerts: none'; }
     if (id === 'ra-self') return `Alert ${a.id} · ${a.rules.join(' + ')}`;
     if (id === 'sr-past') return 'Past suspicious reports: none';
     if (id.startsWith('sr-')) { const r = SUSPICIOUS.find(x => 'sr-' + x.id === id); return `Suspicious report ${r.id} · SMR · ${r.status}`; }
@@ -1020,7 +1038,8 @@ tr.hl-row .txid{text-decoration-color:var(--emph)}
   }
   const OUTCOMES = ['Escalate to case','No further action','False positive','Duplicate alert','Request information from customer','Refer for enhanced due diligence'];
   const ASSIGNEES = [['You','Assigned to me'],['Unassigned','Unassigned'],['H. Shaw','H. Shaw'],['A. Nguyen','A. Nguyen'],['C. Rossi','C. Rossi'],['B. Okafor','B. Okafor'],['D. Patel','D. Patel']];
-  const STATUSES = ['Open','In review','Closing draft','Blocked: customer'];
+  // Platform statuses an analyst can set. Closed is read-only: an alert gets it only by being closed.
+  const STATUSES = ['Pending review','Suspicion formed'];
 
   /* Alert notes and history (fictional), created on first open and kept on the alert */
   const NOTE_SEED = [
@@ -1039,7 +1058,7 @@ tr.hl-row .txid{text-decoration-color:var(--emph)}
       {when:generatedAt(a.age), who:'AI triage', what:`Grouped into ${SEGS[a.seg].label}`}
     ];
     if (a.assigned !== 'Unassigned') hist.push({when:`${d} ${t}`, who:'Queue manager', what:`Assigned to ${a.assigned}`});
-    if (a.status !== 'Open') hist.push({when:`${d} ${t}`, who:a.assigned === 'Unassigned' ? 'Analyst' : a.assigned, what:`Status changed to ${a.status}`});
+    if (a.status !== 'Pending review') hist.push({when:`${d} ${t}`, who:a.assigned === 'Unassigned' ? 'Analyst' : a.assigned, what:`Status changed to ${a.status}`});
     notes.forEach(n => hist.push({when:n.when, who:n.who, what:'Added a note'}));
     a.log = {notes, hist};
     return a.log;
@@ -1049,6 +1068,9 @@ tr.hl-row .txid{text-decoration-color:var(--emph)}
   const allAlerts = () => [...ALERTS.escalate, ...ALERTS.investigate, ...ALERTS.fp];
   const findAlert = id => allAlerts().find(a => a.id === id);
   const custAlerts = name => allAlerts().filter(a => a.customer === name);
+  // In Evidence source, the customer's other alerts show as past alerts, all closed
+  const pastAlerts = a => custAlerts(a.customer).filter(x => x.id !== a.id);
+  const pastTxt = a => { const n = pastAlerts(a).length; return `${n} past rule alert${n === 1 ? '' : 's'}`; };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const fmt = n => n.toLocaleString('en-NZ');
   const lc = s => s.charAt(0).toLowerCase() + s.slice(1);
@@ -1167,10 +1189,10 @@ tr.hl-row .txid{text-decoration-color:var(--emph)}
   function closedHTML(){
     if (!CLOSED.length) return `<div class="empty-note">You haven’t closed any alerts this shift yet.</div>`;
     return `<div class="table-box"><table aria-label="Closed alerts">
-      <thead><tr><th class="t1">Alert</th><th class="t3">Rule</th><th class="t2">Customer</th><th class="t1">Outcome</th><th class="t3">Closed</th><th class="t1"><span class="sr">Actions</span></th></tr></thead>
+      <thead><tr><th class="t1">Alert</th><th class="t3">Rule</th><th class="t2">Customer</th><th class="t1">Outcome</th><th class="t2">Status</th><th class="t3">Closed</th><th class="t1"><span class="sr">Actions</span></th></tr></thead>
       <tbody>${CLOSED.map(c => `<tr>
         <td class="t1" style="color:var(--text)">${c.id}</td><td class="t3" title="${esc(c.rule)}">${esc(ruleName(c.rule))}</td><td class="t2">${esc(c.customer)}</td>
-        <td class="t1"><span class="status">${esc(c.outcome)}</span></td><td class="t3">${c.closedAt}</td>
+        <td class="t1"><span class="status">${esc(c.outcome)}</span></td><td class="t2"><span class="status">Closed</span></td><td class="t3">${c.closedAt}</td>
         <td class="t1" style="text-align:right"><button class="link-btn" type="button" data-action="reopen" data-id="${c.id}">Reopen</button></td>
       </tr>`).join('')}</tbody></table></div>`;
   }
@@ -1249,8 +1271,8 @@ tr.hl-row .txid{text-decoration-color:var(--emph)}
         const tipAdd = added ? 'Added to closing notes' : 'Add to notes';
         return `<div class="factor${showing?' showing':''}${added?' added':''}">
           <div class="f-top">${kindChip(f.w)}<span class="f-acts">
-            <button class="ic-btn src-link" type="button" data-action="evidence" data-i="${i}" aria-pressed="${showing}" aria-label="${showing ? 'Showing source' : 'View source'}: ${esc(f.t)}" data-tip="${showing ? 'Showing source' : 'View source'}">${EYE}</button>
-            <button class="ic-btn add-ic" type="button" data-action="add-factor" data-i="${i}" aria-disabled="${added}" aria-label="${tipAdd}: ${esc(f.t)}" data-tip="${tipAdd}">${PLUS}</button>
+            <button class="f-btn src-link" type="button" data-action="evidence" data-i="${i}" aria-pressed="${showing}" aria-label="${showing ? 'Showing source' : 'View source'}: ${esc(f.t)}">${EYE}<span aria-hidden="true">Source</span></button>
+            <button class="f-btn add-ic" type="button" data-action="add-factor" data-i="${i}" aria-label="${tipAdd}: ${esc(f.t)}">${PLUS}<span aria-hidden="true">Add</span></button>
           </span></div>
           <p class="f-desc f-run"><b class="f-title">${esc(f.t)}</b> ${esc(f.d)}</p>
         </div>`; }).join('')}</div>
@@ -1303,7 +1325,7 @@ tr.hl-row .txid{text-decoration-color:var(--emph)}
     dTitleBar.innerHTML = `<nav aria-label="Breadcrumb"><ol class="crumbs"><li><button class="crumb-link" type="button" data-action="crumb-queue">Alert queue</button></li><li aria-current="page"><span>Alert ${a.id}</span><span class="crumb-name"> · <button class="crumb-ent" type="button" data-action="open-record" aria-pressed="${S.evidence === -1}" title="Open full customer details">${esc(a.customer)}</button></span></li></ol></nav>`;
     const oldPop = floatHost.querySelector('#notes-float'); if (oldPop) oldPop.remove();
     dbody.innerHTML = detailHTML(a);
-    const nf = $('#notes-float'); if (nf) { nf.appendChild(footer); if (S.notesPopped) { floatHost.appendChild(nf); placePop(nf); } }
+    const nf = $('#notes-float'); if (nf) { nf.appendChild(footer); if (S.notesPopped) { floatHost.appendChild(nf); placePop(nf); popRO.observe(nf); } }
     S.sparkFor = a.id;
     dbody.scrollTop = same ? st : 0;
     S.detailFor = a.id;
@@ -1338,25 +1360,28 @@ tr.hl-row .txid{text-decoration-color:var(--emph)}
       row(on('rel-cust'), [[idLink(ac.related, 'Customer ' + ac.no)], [ac.no], ['Active','e2']]));
     const acctTbl = tbl('Related accounts', [['Account no.'],['Account name','e3'],['Opened'],['Closed','e2']],
       ac.rel.map(([id, no]) => row(on(id), [[idLink(no, 'Account ' + no)], [esc(a.customer),'e3 wrap'], [ac.opened], ['–','e2']])).join(''));
-    const raTbl = tbl('Open rule alerts', [['Alert'],['Score','e3'],['Rule'],['Status','e2'],['Assigned','e3'],['Created','e2']],
-      alerts.map(x => {
-        const cur = x.id === a.id, hit = on('ra-' + x.id) || (on('ra-self') && cur) || (on('ra:loan') && x.family === 'loan');
-        const idc = cur ? `<b class="r-cur">${x.id}</b> <span class="k-chip">This alert</span>` : `<button class="id-btn" type="button" data-action="row" data-id="${x.id}" title="Open alert ${x.id} in triage">${x.id}</button>`;
-        return row(hit, [[idc], [x.score,'e3'], [`<span title="${esc(x.rules.join(' + '))}">${esc(ruleShort(x))}</span>`,'wrap'], [st(x.status),'e2'], [esc(x.assigned),'e3'], [created(x.age),'e2']]);
-      }).join(''));
+    // Open: only this alert. Past: the customer's other alerts, all with the read-only Closed status
+    const past = pastAlerts(a), raCols = [['Alert'],['Score','e3'],['Rule'],['Status','e2'],['Assigned','e3'],['Created','e2']];
+    const raRow = (x, cur) => {
+      const hit = on('ra-' + x.id) || (on('ra-self') && cur) || (on('ra:loan') && x.family === 'loan') || (on('ra-past') && !cur);
+      const idc = cur ? `<b class="r-cur">${x.id}</b> <span class="k-chip">This alert</span>` : idLink(x.id, 'Alert ' + x.id);
+      return row(hit, [[idc], [x.score,'e3'], [`<span title="${esc(x.rules.join(' + '))}">${esc(ruleShort(x))}</span>`,'wrap'], [st(cur ? x.status : 'Closed'),'e2'], [esc(x.assigned),'e3'], [created(x.age),'e2']]);
+    };
+    const raTbl = tbl('Open rule alerts', raCols, raRow(a, true));
+    const raPastTbl = tbl('Past rule alerts', raCols, past.map(x => raRow(x, false)).join(''));
     const srTbl = tbl('Open suspicious reports', [['Report'],['Type','e2'],['Status'],['To review'],['Age','e3'],['Date of suspicion','e2']],
       srList.map(r => row(on('sr-' + r.id), [[idLink(r.id, 'Suspicious report ' + r.id)], ['SMR','e2'], [st(r.status)], [`<span class="rp-due">${r.review} fields</span>`], [`<span class="age">${r.age} days</span>`,'e3'], [r.date,'e2']])).join(''));
     const caseTbl = tbl('Associated cases', [['Case'],['Status'],['Stage','e2'],['Role','e3'],['Assigned','e3'],['Created','e2']],
       caseList.map(k => row(on('case-' + k.id), [[idLink(k.id, 'Case ' + k.id)], [st(k.status)], [k.stage,'e2'], [k.role,'e3'], [k.assigned,'e3'], [k.created,'e2']])).join(''));
 
-    const counts = {alerts:alerts.length, suspicious:srList.length, cases:caseList.length};
+    const counts = {alerts:1, suspicious:srList.length, cases:caseList.length};
     const body = [
       sec('overview', 'Overview', out('Open account', 'Account ' + ac.acctNo), `<div class="kv">${overviewFields(a).map(kv).join('')}</div>`),
       sec('transactions', 'Transactions', out('All transactions', 'Transactions for ' + ac.acctNo),
         `<p class="r-meta">${TX.length} transactions · Basic set · 01/05/2026 to 23/11/2026</p>${txTbl}`),
       sec('related', 'Related', out('Related entities', 'Related entities for ' + a.customer), sub('Customers', custTbl) + sub('Accounts', acctTbl)),
       sec('alerts', 'Rule alerts', out('All alerts', 'Rule alerts for ' + ac.acctNo),
-        sub('Open', alerts.length ? raTbl : none('Open rule alerts')) + none('Past rule alerts', 'ra-past')),
+        sub('Open', raTbl) + (past.length ? sub('Past', raPastTbl) : none('Past rule alerts', 'ra-past'))),
       sec('suspicious', 'Suspicious reports', out('All reports', 'Suspicious reports for ' + ac.acctNo),
         (srList.length ? sub('Open', srTbl) : none('Open suspicious reports')) + none('Past suspicious reports', 'sr-past')),
       sec('cases', 'Cases', out('All cases', 'Cases for ' + a.customer),
@@ -1364,11 +1389,10 @@ tr.hl-row .txid{text-decoration-color:var(--emph)}
     ].join('');
     return `
     <div class="rec-top">
-      ${f ? `<div class="ev-intro"><span class="mark" aria-hidden="true"></span><span><b>${esc(f.t)}</b><span class="ev-sub">${kindChip(f.w)} · Highlighted in the record below</span></span></div>` : ''}
       <h2 class="rec-name">${esc(a.customer)}</h2>
-      <p class="muted rec-sub">${c[0]} · Account ${ac.acctNo} · <span class="rec-since${on('pf-since') ? ' hl' : ''}" data-ev="${on('pf-since')}">Customer since ${c[2]}</span> · ${alerts.length} open alert${alerts.length === 1 ? '' : 's'}</p>
+      <p class="muted rec-sub">${c[0]} · Account ${ac.acctNo} · <span class="rec-since${on('pf-since') ? ' hl' : ''}" data-ev="${on('pf-since')}">Customer since ${c[2]}</span> · 1 open alert</p>
     </div>
-    <nav class="rnav" aria-label="Record sections">${SECTIONS.map(([k,l]) => `<button type="button" class="rtab" data-action="rnav" data-sec="${k}"${k === S.recSec ? ' aria-current="true"' : ''}>${l}${counts[k] != null ? `<span class="badge" aria-label="${counts[k]} open">${counts[k]}</span>` : ''}</button>`).join('')}</nav>
+    <nav class="rnav" aria-label="Record sections">${SECTIONS.filter(([k]) => k !== 'cases').map(([k,l]) => `<button type="button" class="rtab" data-action="rnav" data-sec="${k}"${k === S.recSec ? ' aria-current="true"' : ''}>${l}${counts[k] != null ? `<span class="badge" aria-label="${counts[k]} open">${counts[k]}</span>` : ''}</button>`).join('')}</nav>
     <div class="record">${body}</div>`;
   }
   function renderEvidence(){
@@ -1678,8 +1702,11 @@ tr.hl-row .txid{text-decoration-color:var(--emph)}
     if (!S.notesPos) S.notesPos = {x: vw - w - 32, y: Math.max(80, vh - h - 32)};
     S.notesPos.x = Math.min(Math.max(8, S.notesPos.x), vw - w - 8);
     S.notesPos.y = Math.min(Math.max(8, S.notesPos.y), vh - 60);
-    el.style.left = S.notesPos.x + 'px'; el.style.top = S.notesPos.y + 'px';
+    // Keep the whole card on screen: it moves up as its content grows, and back towards where it was put as it shrinks
+    const y = Math.max(8, Math.min(S.notesPos.y, vh - h - 8));
+    el.style.left = S.notesPos.x + 'px'; el.style.top = y + 'px';
   }
+  const popRO = new ResizeObserver(es => es.forEach(e => { if (e.target.isConnected && e.target.classList.contains('popped')) placePop(e.target); }));
   let popDrag = null, popMoved = false;
   document.addEventListener('pointerdown', e => {
     const head = e.target.closest('.notes-float.popped .notes-dock'); if (!head || e.target.closest('button:not(.nf-toggle)')) return;
@@ -1752,6 +1779,7 @@ tr.hl-row .txid{text-decoration-color:var(--emph)}
     S.selected = a; S.seg = a.seg;
     resetDetail();
     S.evidence = null; S.pinned = null; S.collapsed.detail = false; S.maximised = null;
+    setHdr(0);
     render();
     const r = rowEl(id); if (r) requestAnimationFrame(() => scrollIntoPanel(r));
   }
@@ -1759,13 +1787,17 @@ tr.hl-row .txid{text-decoration-color:var(--emph)}
     if (!S.selected || S.busy) return;
     const id = S.selected.id;
     S.selected = null; S.evidence = null; S.maximised = null;
+    setHdr(0);
     render();
     const b = qbody.querySelector(`.id-btn[data-id="${id}"]`); if (b) b.focus({preventScroll:true});
   }
   function openEvidence(i){
     if (i === -1 && S.evidence === -1) { spyLock = Date.now() + 2000; setRecSec('overview'); ebody.scrollTo({top:0, behavior:'smooth'}); return; }
+    const wasClosed = S.evidence === null;
     S.evidence = S.evidence === i ? null : i;
     if (S.evidence !== null) {
+      // Closing notes starts minimised when Evidence source opens
+      if (wasClosed) S.notesOpen = false;
       S.pinned = null; S.collapsed.evidence = false; if (S.maximised !== 'detail') S.maximised = null;
       if (!S.collapsed.queue) { S.collapsed.queue = true; S.queueTucked = true; }
     } else { S.notesPopped = false; S.notesOpen = true; if (S.queueTucked) { S.collapsed.queue = false; S.queueTucked = false; } }
@@ -1792,13 +1824,15 @@ tr.hl-row .txid{text-decoration-color:var(--emph)}
       });
     }
     if (p === 'evidence') {
-      if (S.evFloat) { S.evFloat = null; }
+      const docking = !!S.evFloat;
+      if (docking) { S.evFloat = null; }
       else {
         const r = panelEl.evidence.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
         const w = Math.min(Math.max(r.width, 420), vw - 32), h = Math.min(Math.max(r.height - 24, 360), vh - 32);
         S.evFloat = {l: Math.max(16, Math.min(r.left, vw - w - 16)), t: Math.max(16, Math.min(r.top + 12, vh - h - 16)), w, h};
       }
-      S.notesPopped = false; S.notesOpen = true;
+      // Floating Evidence source: notes open in Alert detail. Back in the page: notes start minimised
+      S.notesPopped = false; S.notesOpen = !docking;
       render(); return;
     }
     const body = p === 'detail' ? dbody : ebody, a = S.selected;
@@ -1848,7 +1882,7 @@ html,body{height:100%;overflow:hidden}.po-wrap{height:100%;display:flex;flex-dir
     const nxt = withNext ? (cl[idx + 1] || cl[idx - 1]) : null;
     const finish = () => {
       const i = list.indexOf(a);
-      if (i > -1) { list.splice(i, 1); CLOSED.unshift({id:a.id, pattern:a.pattern, rule:a.rule, customer:a.customer, outcome, closedAt:'Just now', seg:a.seg, alert:a}); }
+      if (i > -1) { list.splice(i, 1); a.status = 'Closed'; logEvent(a, 'Status changed to Closed'); CLOSED.unshift({id:a.id, pattern:a.pattern, rule:a.rule, customer:a.customer, outcome, closedAt:'Just now', seg:a.seg, alert:a}); }
       S.closing = null; S.busy = false;
     };
     S.closing = {id:a.id, label}; S.busy = true; S.evidence = null;
@@ -1982,7 +2016,7 @@ html,body{height:100%;overflow:hidden}.po-wrap{height:100%;display:flex;flex-dir
         const i = CLOSED.findIndex(c => c.id === el.dataset.id); if (i < 0) break;
         const c = CLOSED.splice(i, 1)[0];
         const al = c.alert || Object.assign(mk(c.seg, c.id, 0, [c.pattern], c.customer), {assigned:'You', age:'Today', notes:0});
-        al.status = 'Open'; al.seg = c.seg;
+        al.status = 'Pending review'; al.seg = c.seg;
         ALERTS[c.seg].unshift(al);
         render(); toast(`Alert ${c.id} reopened in ${SEGS[c.seg].label}`);
         break; }
@@ -2149,6 +2183,26 @@ html,body{height:100%;overflow:hidden}.po-wrap{height:100%;display:flex;flex-dir
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => app.classList.remove('no-anim'), 160);
   });
+
+  /* Page-style scroll: outside Evidence source, scrolling first moves the page up until the panel headers reach the top and stick */
+  const mainEl = document.querySelector('.main');
+  let hdrOff = 0;
+  const hdrMax = () => app.classList.contains('is-mobile') ? 0 : document.querySelector('.topbar').offsetHeight + document.querySelector('.titlebar').offsetHeight;
+  function setHdr(v){ hdrOff = Math.max(0, Math.min(hdrMax(), v)); mainEl.style.setProperty('--hdr-off', hdrOff + 'px'); }
+  const canScroll = (el, dy) => dy > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0;
+  ws.addEventListener('wheel', e => {
+    if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    const body = e.target.closest('.panel-body');
+    if (!body || body === ebody || e.target.closest('#p-evidence, #float-host')) return;
+    const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? body.clientHeight : 1);
+    // Inner scroll areas, such as the closing narrative, scroll first
+    for (let n = e.target; n && n !== body; n = n.parentElement)
+      if (n.scrollHeight > n.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowY) && canScroll(n, dy)) return;
+    const max = hdrMax();
+    if (dy > 0 && hdrOff < max) { e.preventDefault(); const used = Math.min(dy, max - hdrOff); setHdr(hdrOff + used); if (dy > used) body.scrollTop += dy - used; }
+    else if (dy < 0 && body.scrollTop <= 0 && hdrOff > 0) { e.preventDefault(); setHdr(hdrOff + dy); }
+  }, {passive:false});
+  window.addEventListener('resize', () => setHdr(hdrOff));
 
   render();
   requestAnimationFrame(() => requestAnimationFrame(() => app.classList.remove('no-anim')));
